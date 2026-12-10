@@ -48,3 +48,7 @@ create index if not exists api_usage_time_idx on api_usage (called_at);
 alter table fixtures enable row level security;
 alter table api_usage enable row level security;
 grant all on fixtures, api_usage to service_role;
+
+-- 3. aşama
+alter table predictions add column if not exists fixture_id bigint, add column if not exists league text, add column if not exists model text;
+create unique index if not exists predictions_model_idx on predictions (fixture_id, market, model);

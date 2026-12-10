@@ -11,7 +11,7 @@ if api_error:
 day = m[m["date"] == dm.today()]
 rows, error = db.fetch("predictions")
 rate, n = dm.success_rate(rows)
-cards.kpis({"Günün maçı": len(day), "Analiz edilen maç": 0,
+cards.kpis({"Günün maçı": len(day),
             "Başarı oranı": f"%{rate:.1f} ({n} sonuç)" if n else "Veri bekleniyor"})
 live = m["state"].isin(["IN_PLAY", "PAUSED"])
 for title, part in [("Bugünün maçları", day), ("Canlı maçlar", m[live]),
@@ -23,7 +23,7 @@ for title, part in [("Bugünün maçları", day), ("Canlı maçlar", m[live]),
         for _, match in part.head(15).iterrows():
             cards.match_card(match)
 st.subheader("Günün analizleri")
-st.info("Analiz motoru 3. aşamada eklenecek.")
+st.info("Bir maçın analizini görmek için Analiz Merkezi'ni açın.")
 st.subheader("Son tahminler")
 if error:
     st.warning(error)

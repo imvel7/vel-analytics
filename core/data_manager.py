@@ -8,7 +8,7 @@ STATUS = {"SCHEDULED": "Planlandı", "TIMED": "Planlandı", "IN_PLAY": "Canlı (
           "PAUSED": "Devre arası (gecikmeli)", "FINISHED": "Bitti", "POSTPONED": "Ertelendi",
           "SUSPENDED": "Durdu", "CANCELLED": "İptal", "AWARDED": "Hükmen"}
 COLUMNS = ["id", "date", "time", "league", "home", "away", "name", "status",
-           "state", "score", "half", "source", "updated"]
+           "state", "score", "half", "source", "updated", "utc"]
 
 
 def today():
@@ -33,7 +33,7 @@ def to_frame(rows: list) -> pd.DataFrame:
             "status": STATUS.get(r["status"], r["status"]),
             "score": _score(r["ft_home"], r["ft_away"]),
             "half": _score(r["ht_home"], r["ht_away"]),
-            "source": r["source"], "updated": f"{_local(r['fetched_at']):%d.%m %H:%M}"})
+            "source": r["source"], "utc": r["utc_date"], "updated": f"{_local(r['fetched_at']):%d.%m %H:%M}"})
     return pd.DataFrame(out, columns=COLUMNS)
 
 
@@ -79,3 +79,12 @@ def combined_odds(selections: list) -> float:
     for s in selections:
         total *= float(s["odd"])
     return round(total, 2) if selections else 0.0
+
+
+def now():
+    return datetime.now(TZ)
+
+
+def league_history(league: str):
+    return db.select("fixtures", lambda q: q.eq("league", league).eq("status", "FINISHED")
+                     .order("utc_date").limit(1000))

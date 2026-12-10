@@ -53,3 +53,43 @@ if db.admin_ok("history_pin"):
                 e = db.update("predictions", started[pick], {"actual_result": result.strip(),
                     "status": "won" if outcome == "Başarılı" else "lost"})
                 st.error(e) if e else st.success("Sonuç kaydedildi.")
+
+
+from models import evaluation
+from services import football_api
+
+st.subheader("Model performansı")
+by_id = {}
+ids = [r["fixture_id"] for r in rows if r.get("fixture_id")]
+if ids:
+    found, _ = db.select("fixtures", lambda q: q.in_("id", ids))
+    by_id = {f["id"]: f for f in found}
+groups, updated = {}, 0
+for r in rows:
+    f = by_id.get(r.get("fixture_id"))
+    won = evaluation.outcome(r["market"], r["selection"], f) if f else None
+    if won is None:
+        continue
+    if r["status"] == "pending":
+        updated += not db.update("predictions", r["id"], {"status": "won" if won else "lost",
+            "actual_result": f"{f['ft_home']}-{f['ft_away']}"})
+    for key in ("Tümü", "Pazar: " + r["market"], "Lig: " + r["league"]):
+        groups.setdefault(key, []).append((float(r["probability"]) / 100, won))
+if updated:
+    st.success(f"{updated} tahmin gerçek skorla sonuçlandırıldı. Tabloyu görmek için yenileyin.")
+if groups:
+    st.dataframe(pd.DataFrame([{"Grup": k, **evaluation.binary_metrics(v)} for k, v in groups.items()]), hide_index=True)
+    if len(groups["Tümü"]) < 100:
+        st.warning("100'den az sonuç var; bu oranlar güvenilir performans sayılmaz.")
+else:
+    st.write("Veri mevcut değil.")
+league = st.selectbox("Geriye dönük test (1X2)", list(football_api.CODES.values()))
+if st.button("Testi çalıştır"):
+    data, e = dm.league_history(league)
+    report = None if e else evaluation.backtest(data)
+    if not report:
+        st.warning(e or "Test için yeterli veri yok.")
+    else:
+        st.write(f"{report['Adet']} maç. Taban: ligin geçmiş 1/X/2 oranları. Brier ve log loss düşükse iyidir.")
+        st.dataframe(pd.DataFrame({k: report[k] for k in ("Model", "Taban")}).T)
+        st.dataframe(pd.DataFrame(report["Kalibrasyon"]), hide_index=True)

@@ -33,3 +33,10 @@ Kaynak: football-data.org ücretsiz plan (10 istek/dk, gecikmeli skor).
 Ligler: Premier League, La Liga, Bundesliga, Serie A, Ligue 1, Şampiyonlar Ligi.
 Yok: Süper Lig, Avrupa/Konferans Ligi, kadro, olay, istatistik, oyuncu verisi.
 Secrets'a `FOOTBALL_DATA_TOKEN` ekleyin. Tablolar: `fixtures`, `api_usage`.
+
+## 3. aşama: analiz motoru
+- `models/goals.py`: zaman ağırlıklı (yarı ömür 90 gün) hücum/savunma Poisson + Dixon-Coles. Rakip gücü ve iç saha avantajı modelin içindedir.
+- Pazarlar: 1X2, çifte şans, ilk yarı, 0.5-3.5 alt/üst, karşılıklı gol.
+- NO BET: az veya eski veri, düşük olasılık, form modeliyle çelişki. Kadro verisi olmadığından güven en fazla "Orta".
+- Korner, kart, şut, oyuncu: veri yok.
+- Test: `python -m unittest discover -s tests`

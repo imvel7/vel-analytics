@@ -61,3 +61,8 @@ def select(table: str, build):
 
 def upsert(table: str, rows: list):
     return _run(lambda: _table(table).upsert(rows).execute())[1]
+
+
+def upsert_new(table: str, rows: list, conflict: str):
+    """Var olan kaydı değiştirmeden yalnızca yenileri ekler."""
+    return _run(lambda: _table(table).upsert(rows, on_conflict=conflict, ignore_duplicates=True).execute())[1]
