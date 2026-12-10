@@ -30,3 +30,21 @@ alter table coupons enable row level security;
 alter table odds enable row level security;
 grant usage on schema public to service_role;
 grant all on predictions, coupons, odds to service_role;
+
+-- 2. aşama
+create table if not exists fixtures (
+  id bigint primary key, source text not null, league text not null,
+  utc_date timestamptz not null, status text not null, home text not null, away text not null,
+  ht_home int, ht_away int, ft_home int, ft_away int, fetched_at timestamptz not null default now()
+);
+create index if not exists fixtures_date_idx on fixtures (utc_date);
+create index if not exists fixtures_home_idx on fixtures (home, utc_date);
+create index if not exists fixtures_away_idx on fixtures (away, utc_date);
+create table if not exists api_usage (
+  id bigint generated always as identity primary key, called_at timestamptz not null default now(),
+  source text not null, endpoint text not null, status_code int not null
+);
+create index if not exists api_usage_time_idx on api_usage (called_at);
+alter table fixtures enable row level security;
+alter table api_usage enable row level security;
+grant all on fixtures, api_usage to service_role;

@@ -1,22 +1,70 @@
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 import pandas as pd
-from core.config import TZ, BIG_FOUR
+from core import database as db
+from core.config import TZ
+from services import football_api
+
+STATUS = {"SCHEDULED": "Planlandı", "TIMED": "Planlandı", "IN_PLAY": "Canlı (gecikmeli)",
+          "PAUSED": "Devre arası (gecikmeli)", "FINISHED": "Bitti", "POSTPONED": "Ertelendi",
+          "SUSPENDED": "Durdu", "CANCELLED": "İptal", "AWARDED": "Hükmen"}
+COLUMNS = ["id", "date", "time", "league", "home", "away", "name", "status",
+           "state", "score", "half", "source", "updated"]
 
 
 def today():
     return datetime.now(TZ).date()
 
 
-def demo_matches() -> pd.DataFrame:
-    """Kurgusal fikstür. Gerçek maç değildir."""
-    pairs = [("Süper Lig", t, f"Demo Rakip {i}") for i, t in enumerate(BIG_FOUR, 1)]
-    for league in ["Premier League", "La Liga", "Serie A", "Bundesliga", "Ligue 1",
-                   "UEFA Şampiyonlar Ligi", "UEFA Avrupa Ligi", "UEFA Konferans Ligi"]:
-        pairs.append((league, f"{league} Demo A", f"{league} Demo B"))
-    rows = [{"id": i, "date": today() + timedelta(days=i % 3), "time": f"{17 + i % 5}:00",
-             "league": lg, "home": h, "away": a, "name": f"{h} - {a}"}
-            for i, (lg, h, a) in enumerate(pairs)]
-    return pd.DataFrame(rows)
+def _local(text: str):
+    return datetime.fromisoformat(text.replace("Z", "+00:00")).astimezone(TZ)
+
+
+def _score(h, a):
+    return "Veri mevcut değil" if h is None or a is None else f"{h}-{a}"
+
+
+def to_frame(rows: list) -> pd.DataFrame:
+    out = []
+    for r in rows:
+        when = _local(r["utc_date"])
+        out.append({"id": r["id"], "date": when.date(), "time": f"{when:%H:%M}",
+            "league": r["league"], "home": r["home"], "away": r["away"],
+            "name": f"{r['home']} - {r['away']}", "state": r["status"],
+            "status": STATUS.get(r["status"], r["status"]),
+            "score": _score(r["ft_home"], r["ft_away"]),
+            "half": _score(r["ht_home"], r["ht_away"]),
+            "source": r["source"], "updated": f"{_local(r['fetched_at']):%d.%m %H:%M}"})
+    return pd.DataFrame(out, columns=COLUMNS)
+
+
+def load_matches(start=None, end=None):
+    """(DataFrame, hata). Varsayılan aralık: dün ile 7 gün sonrası."""
+    error = football_api.sync()
+    start, end = start or today() - timedelta(days=1), end or today() + timedelta(days=7)
+    low = datetime.combine(start, time.min, TZ).isoformat()
+    high = datetime.combine(end, time.max, TZ).isoformat()
+    rows, db_error = db.select("fixtures", lambda q: q.gte("utc_date", low)
+                               .lte("utc_date", high).order("utc_date").limit(1000))
+    return to_frame(rows), error or db_error
+
+
+def last_matches(team: str, count: int = 5):
+    """Kayıtlı bitmiş maçlardan (lig ve Şampiyonlar Ligi) takım formu."""
+    played = []
+    for side in ("home", "away"):
+        rows, _ = db.select("fixtures", lambda q: q.eq(side, team).eq("status", "FINISHED")
+                            .order("utc_date", desc=True).limit(count))
+        played += rows
+    result = []
+    for r in sorted(played, key=lambda r: r["utc_date"], reverse=True)[:count]:
+        at_home = r["home"] == team
+        gf, ga = (r["ft_home"], r["ft_away"]) if at_home else (r["ft_away"], r["ft_home"])
+        if gf is None or ga is None:
+            continue
+        result.append({"Tarih": f"{_local(r['utc_date']):%d.%m}", "Rakip": r["away" if at_home else "home"],
+            "Yer": "İç saha" if at_home else "Deplasman", "Atılan": gf, "Yenilen": ga,
+            "Sonuç": "G" if gf > ga else "M" if gf < ga else "B"})
+    return result
 
 
 def success_rate(rows: list):

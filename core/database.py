@@ -53,3 +53,11 @@ def admin_ok(key: str) -> bool:
     time.sleep(1)
     st.error("Parola yanlış.")
     return False
+
+
+def select(table: str, build):
+    return _run(lambda: build(_table(table).select("*")).execute())
+
+
+def upsert(table: str, rows: list):
+    return _run(lambda: _table(table).upsert(rows).execute())[1]

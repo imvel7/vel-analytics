@@ -4,14 +4,17 @@ from components import cards
 from core import database as db, data_manager as dm
 from core.config import MARKETS
 
-cards.header("Kupon Oluşturucu", demo=True)
+cards.header("Kupon Oluşturucu")
+m, error = dm.load_matches(dm.today())
+if error:
+    st.error(error)
 picks = st.session_state.setdefault("coupon", [])
-name = st.selectbox("Maç", dm.demo_matches()["name"])
+name = st.selectbox("Maç", m[m["state"].isin(["TIMED", "SCHEDULED"])]["name"])
 market = st.selectbox("Market", list(MARKETS))
 selection = st.selectbox("Seçim", MARKETS[market])
 odd = st.number_input("Oran", 1.01, 1000.0, 1.50, 0.01)
-if st.button("Kupona ekle", type="primary"):
-    new = {"match": name, "market": market, "selection": selection, "odd": odd, "demo": True}
+if st.button("Kupona ekle", type="primary", disabled=name is None):
+    new = {"match": name, "market": market, "selection": selection, "odd": odd}
     if any(p["match"] == name and p["market"] == market for p in picks):
         st.error("Bu maçın bu marketi zaten kuponda.")
     else:
@@ -38,7 +41,7 @@ if error:
     st.warning(error)
 elif saved:
     st.dataframe(pd.DataFrame([{"Tarih": c["created_at"][:10], "Oran": c["total_odds"],
-        "Seçimler": "; ".join(f"[DEMO] {s['match']} {s['market']} {s['selection']}"
+        "Seçimler": "; ".join(f"{'[DEMO] ' if s.get('demo') else ''}{s['match']} {s['market']} {s['selection']}"
                              for s in c["selections"])} for c in saved]), hide_index=True)
 else:
     st.info("Kayıtlı kupon yok.")

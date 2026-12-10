@@ -1,5 +1,5 @@
 # VEL ANALYTICS v1.0
-Futbol veri ve analiz platformu. 1/5. aşama: maçlar DEMO VERİSİDİR.
+Futbol veri ve analiz platformu. 1/5. aşama: 2/5. aşama.
 
 ## 1. GitHub (Android, Codespaces ile)
 1. Chrome'da github.com > New repository > `vel-analytics`, Public, "Add a README" işaretli.
@@ -27,3 +27,9 @@ Denemek için: `pip install -r requirements.txt && streamlit run app.py`
 ## Güvenlik
 Site herkese açıktır. Okuma serbest, veritabanına yazma `ADMIN_PIN` ister.
 Uzun bir parola seçin. Kaydedilen kupon, oran ve tahminler herkese görünür.
+
+## 2. aşama: veri
+Kaynak: football-data.org ücretsiz plan (10 istek/dk, gecikmeli skor).
+Ligler: Premier League, La Liga, Bundesliga, Serie A, Ligue 1, Şampiyonlar Ligi.
+Yok: Süper Lig, Avrupa/Konferans Ligi, kadro, olay, istatistik, oyuncu verisi.
+Secrets'a `FOOTBALL_DATA_TOKEN` ekleyin. Tablolar: `fixtures`, `api_usage`.

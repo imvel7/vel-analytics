@@ -3,21 +3,26 @@ from components import cards
 from core import data_manager as dm
 from core.config import LEAGUES
 
-cards.header("Maçlar", demo=True)
-m = dm.demo_matches()
+cards.header("Maçlar")
 league = st.selectbox("Lig", ["Tümü"] + LEAGUES)
-date = st.date_input("Tarih", value=None, format="DD.MM.YYYY")
+date = st.date_input("Tarih (boşsa dün ve sonraki 7 gün)", value=None, format="DD.MM.YYYY")
 query = st.text_input("Takım ara").strip()
+m, error = dm.load_matches(date, date)
+if error:
+    st.error(error)
 if league != "Tümü":
     m = m[m["league"] == league]
-if date:
-    m = m[m["date"] == date]
 if query:
     m = m[m["name"].str.casefold().str.contains(query.casefold(), regex=False)]
-if m.empty:
-    st.info("Filtreye uyan maç yok. Filtreleri değiştirin.")
-for _, match in m.sort_values(["date", "time"]).iterrows():
+if league in ("Süper Lig", "UEFA Avrupa Ligi", "UEFA Konferans Ligi"):
+    st.info("Veri mevcut değil: bu organizasyon için ücretsiz kaynak bağlı değil.")
+elif m.empty:
+    st.info("Veri mevcut değil. Filtreleri değiştirin.")
+if len(m) > 40:
+    st.caption(f"{len(m)} maçın ilk 40'ı gösteriliyor. Filtre kullanın.")
+for _, match in m.head(40).iterrows():
     cards.match_card(match)
     if st.button("Maç detayını aç", key=f"m{match['id']}"):
         st.session_state["match"] = match["name"]
+        st.session_state["match_row"] = match.to_dict()
         st.switch_page("pages/analysis.py")

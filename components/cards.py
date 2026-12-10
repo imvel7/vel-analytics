@@ -13,11 +13,8 @@ h1{border-left:6px solid #E10600;padding-left:12px!important}
 </style>"""
 
 
-def header(title: str, demo: bool = False):
+def header(title: str):
     st.title(title)
-    if demo:
-        st.markdown('<span class="demo">DEMO VERİSİ</span> Maçlar kurgusaldır.',
-                    unsafe_allow_html=True)
 
 
 def kpis(items: dict):
@@ -27,6 +24,8 @@ def kpis(items: dict):
 
 
 def match_card(m):
-    st.markdown(f'<div class="match"><span class="demo">DEMO VERİSİ</span> '
-                f'<small>{escape(m["league"])}, {m["date"]:%d.%m} {m["time"]}</small><br>'
-                f'<b>{escape(m["name"])}</b></div>', unsafe_allow_html=True)
+    score = f" | {m['score']}" if m["score"] != "Veri mevcut değil" else ""
+    st.markdown(f'<div class="match"><small>{escape(m["league"])}, {m["date"]:%d.%m} {m["time"]}, '
+                f'{escape(m["status"])}</small><br><b>{escape(m["name"] + score)}</b><br>'
+                f'<small>Kaynak: {escape(m["source"])}, alındı {m["updated"]}</small></div>',
+                unsafe_allow_html=True)

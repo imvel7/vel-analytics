@@ -8,7 +8,13 @@ from services import odds_api
 
 cards.header("Oran Merkezi")
 st.caption(f"Otomatik oran kaynağı: {odds_api.status()}. Yalnızca manuel giriş var.")
-name = st.selectbox("Maç (demo fikstür)", dm.demo_matches()["name"])
+m, error = dm.load_matches(dm.today())
+if error:
+    st.error(error)
+name = st.selectbox("Maç", m["name"])
+if name is None:
+    st.info("Veri mevcut değil.")
+    st.stop()
 market = st.selectbox("Bahis marketi", list(MARKETS))
 selection = st.selectbox("Seçim", MARKETS[market])
 odd = st.number_input("Oran", 1.01, 1000.0, 2.0, 0.01)
@@ -18,7 +24,7 @@ cards.kpis({"Orandaki ima edilen olasılık": f"%{100 / odd:.1f}",
             "Fark (sizin − oran)": f"{prob - 100 / odd:+.1f} puan",
             "Beklenen değer": f"{prob / 100 * odd - 1:+.2f}"})
 st.caption("Bahisçi marjı düşülmemiştir; sonuç sizin girdiğiniz olasılığa bağlıdır.")
-row = {"match_name": f"[DEMO] {name}", "market": market, "selection": selection,
+row = {"match_name": name, "market": market, "selection": selection,
        "odd": odd, "source": source or "Manuel"}
 if st.button("Oturum listesine ekle"):
     st.session_state.setdefault("odds", []).append(
