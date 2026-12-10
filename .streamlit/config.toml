@@ -1,0 +1,10 @@
+[theme]
+base="dark"
+primaryColor="#E10600"
+backgroundColor="#09090B"
+secondaryBackgroundColor="#17171B"
+textColor="#F2F2F3"
+[client]
+toolbarMode="minimal"
+[runner]
+magicEnabled=false
