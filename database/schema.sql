@@ -56,3 +56,17 @@ create unique index if not exists predictions_model_idx on predictions (fixture_
 -- 4. aşama
 alter table odds add column if not exists fixture_id bigint, add column if not exists league text, add column if not exists kickoff timestamptz, add column if not exists origin text not null default 'manual';
 create index if not exists odds_match_idx on odds (league, kickoff, match_name);
+
+-- 5. aşama
+create table if not exists telegram_users (chat_id bigint primary key, program boolean not null default true, sonuc boolean not null default true, analiz boolean not null default true);
+create table if not exists telegram_sent (key text primary key, sent_at timestamptz not null default now());
+alter table telegram_users enable row level security;
+alter table telegram_sent enable row level security;
+grant all on telegram_users, telegram_sent to service_role;
+
+-- 5. aşama
+create table if not exists telegram_users (chat_id bigint primary key, gunluk boolean not null default true, canli boolean not null default false, rapor boolean not null default true);
+create table if not exists telegram_sent (key text primary key, created_at timestamptz not null default now());
+alter table telegram_users enable row level security;
+alter table telegram_sent enable row level security;
+grant all on telegram_users, telegram_sent to service_role;

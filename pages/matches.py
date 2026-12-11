@@ -14,7 +14,7 @@ if league != "Tümü":
     m = m[m["league"] == league]
 if query:
     m = m[m["name"].str.casefold().str.contains(query.casefold(), regex=False)]
-if league in ("Süper Lig", "UEFA Avrupa Ligi", "UEFA Konferans Ligi"):
+if league in ("UEFA Avrupa Ligi", "UEFA Konferans Ligi"):
     st.info("Veri mevcut değil: bu organizasyon için ücretsiz kaynak bağlı değil.")
 elif m.empty:
     st.info("Veri mevcut değil. Filtreleri değiştirin.")

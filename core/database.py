@@ -44,11 +44,22 @@ def admin_ok(key: str = "") -> bool:
     return st.session_state.get("admin", False)
 
 
+@st.cache_resource
+def _failures() -> list:
+    return []
+
+
 def admin_login():
+    recent = _failures()
+    recent[:] = [t for t in recent if time.time() - t < 900]
+    if len(recent) >= 8 and not st.session_state.get("admin"):
+        st.error("Çok fazla hatalı deneme. 15 dakika sonra deneyin.")
+        return
     expected = secret("ADMIN_PIN")
     pin = st.text_input("Yönetici parolası", type="password", key="pin")
     ok = bool(expected and pin) and hmac.compare_digest(pin.encode(), expected.encode())
     if pin and not ok:
+        recent.append(time.time())
         time.sleep(1)
         st.error("Parola yanlış.")
     st.session_state["admin"] = ok
@@ -71,3 +82,11 @@ def upsert_new(table: str, rows: list, conflict: str):
 
 def delete(table: str, row_id: int):
     return _run(lambda: _table(table).delete().eq("id", row_id).execute())[1]
+
+
+def delete_where(table: str, column: str, value):
+    return _run(lambda: _table(table).delete().eq(column, value).execute())[1]
+
+
+def update_where(table: str, column: str, value, values: dict):
+    return _run(lambda: _table(table).update(values).eq(column, value).execute())[1]

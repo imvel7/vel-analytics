@@ -1,2 +1,2 @@
 def status() -> str:
-    return "Bağlı değil (5. aşama)"
+    return "GitHub Actions ile çalışır; durumu depodaki Actions sekmesinden izlenir"

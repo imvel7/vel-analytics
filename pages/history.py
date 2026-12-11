@@ -12,7 +12,9 @@ if error:
 rate, n = dm.success_rate(rows)
 cards.kpis({"Toplam kayıt (en çok 500)": len(rows), "Sonuçlanan": n,
             "Başarı oranı": f"%{rate:.1f}" if n else "Veri bekleniyor"})
-if rows:
+if not db.admin_ok():
+    st.info("Tahmin kayıtlarının listesi yalnızca yöneticiye açıktır.")
+elif rows:
     df = pd.DataFrame(rows)
     df["status"] = df["status"].map({"pending": "Bekliyor", "won": "Başarılı", "lost": "Başarısız"})
     st.dataframe(df.drop(columns="id"), hide_index=True)
@@ -70,7 +72,7 @@ for r in rows:
     won = evaluation.outcome(r["market"], r["selection"], f) if f else None
     if won is None:
         continue
-    if r["status"] == "pending":
+    if r["status"] == "pending" and db.admin_ok():
         updated += not db.update("predictions", r["id"], {"status": "won" if won else "lost",
             "actual_result": f"{f['ft_home']}-{f['ft_away']}"})
     for key in ("Tümü", "Pazar: " + r["market"], "Lig: " + r["league"]):
