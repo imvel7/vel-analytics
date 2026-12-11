@@ -1,16 +1,17 @@
 import pandas as pd
 import streamlit as st
 from components import cards, picker
-from core import betting, database as db
+from core import betting, database as db, labels
 from core.config import MARKETS
 
-cards.header("Kupon Oluşturucu")
+cards.header("Kuponum")
+st.caption("1) Maçı seçin. 2) Tahmininizi seçin. 3) Kupona ekleyin.")
 admin = db.admin_ok("coupon_pin")
 picks = st.session_state.setdefault("coupon", [])
 match, rows, result = picker.pick("c_", admin)
 if match:
-    market = st.selectbox("Pazar", list(MARKETS))
-    selection = st.selectbox("Seçim", MARKETS[market])
+    market = st.selectbox("Bahis türü", list(MARKETS), format_func=labels.market_name)
+    selection = st.selectbox("Tahmininiz", MARKETS[market], format_func=lambda s: labels.choice(market, s, match["home"] or "Ev sahibi", match["away"] or "Deplasman"))
     found = [r for r in rows if r["market"] == market and r["selection"] == selection]
     best = max(found, key=lambda r: float(r["odd"])) if found else None
     odd = st.number_input("Oran", 1.01, 1000.0, float(best["odd"]) if best else 1.50, 0.01,
@@ -30,7 +31,7 @@ if match:
                           "uid": st.session_state.setdefault("uid", 0)})
             st.session_state["uid"] += 1
 for i, p in enumerate(picks):
-    st.write(f"**{p['match']}**: {p['market']} {p['selection']}")
+    st.write(f"**{p['match']}**: {labels.choice(p['market'], p['selection'], *p['match'].split(' - ', 1))}")
     new = st.number_input("Oran", 1.01, 1000.0, float(p["odd"]), 0.01, key=f"edit{p.get('uid', i)}")
     if new != p["odd"]:
         p.update(odd=new, source="Manuel", verdict="Oran değiştirildi, yeniden değerlendirin")

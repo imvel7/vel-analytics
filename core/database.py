@@ -39,20 +39,21 @@ def update(table: str, row_id: int, values: dict):
     return _run(lambda: _table(table).update(values).eq("id", row_id).execute())[1]
 
 
-def admin_ok(key: str) -> bool:
-    """Herkese açık sitede yazma işlemleri yalnızca yönetici parolasıyla yapılır."""
+def admin_ok(key: str = "") -> bool:
+    """Giriş sol menüden yapılır."""
+    return st.session_state.get("admin", False)
+
+
+def admin_login():
     expected = secret("ADMIN_PIN")
-    if not expected:
-        st.caption("Kaydetme kapalı: ADMIN_PIN tanımlı değil.")
-        return False
-    pin = st.text_input("Yönetici parolası (kaydetmek için)", type="password", key=key)
-    if not pin:
-        return False
-    if hmac.compare_digest(pin.encode(), expected.encode()):
-        return True
-    time.sleep(1)
-    st.error("Parola yanlış.")
-    return False
+    pin = st.text_input("Yönetici parolası", type="password", key="pin")
+    ok = bool(expected and pin) and hmac.compare_digest(pin.encode(), expected.encode())
+    if pin and not ok:
+        time.sleep(1)
+        st.error("Parola yanlış.")
+    st.session_state["admin"] = ok
+    if ok:
+        st.success("Yönetici girişi yapıldı.")
 
 
 def select(table: str, build):

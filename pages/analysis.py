@@ -1,10 +1,10 @@
 import pandas as pd
 import streamlit as st
 from components import cards
-from core import database as db, data_manager as dm
+from core import database as db, data_manager as dm, labels
 from models import goals
 
-cards.header("Analiz Merkezi")
+cards.header("Maç Analizi")
 m, error = dm.load_matches()
 if error:
     st.error(error)
@@ -27,54 +27,40 @@ kickoff = goals.when({"utc_date": row["utc"]})
 past = goals.past(history, kickoff)
 result = goals.predict(history, row["home"], row["away"], kickoff)
 
-st.subheader("Genel değerlendirme")
-if result["ok"]:
+def form(team):
+    marks = []
+    for x in [x for x in past if team in (x["home"], x["away"])][-5:]:
+        gf, ga = (x["ft_home"], x["ft_away"]) if x["home"] == team else (x["ft_away"], x["ft_home"])
+        marks.append("🟢" if gf > ga else "🔴" if gf < ga else "🟡")
+    return " ".join(marks) or "Veri yok"
+
+
+st.subheader("Son 5 maç")
+st.write(f"**{row['home']}**: {form(row['home'])}")
+st.write(f"**{row['away']}**: {form(row['away'])}")
+st.caption("🟢 galibiyet, 🟡 beraberlik, 🔴 mağlubiyet. En sağdaki en yeni.")
+
+if not result["ok"]:
+    st.warning("Bu maç için tahmin yapılamıyor. " + " ".join(result["reasons"]))
+else:
+    picks = {p["market"]: p for p in result["picks"]}
+    for title, market in [("Kim kazanır?", "Maç sonucu"), ("3 veya daha fazla gol olur mu?", "Gol 2.5"),
+                          ("İki takım da gol atar mı?", "Karşılıklı gol")]:
+        st.subheader(title)
+        for key, value in picks[market]["probs"].items():
+            st.progress(min(max(value, 0.0), 1.0), text=f"{labels.choice(market, key, row['home'], row['away'])}: %{100 * value:.0f}")
+        if picks[market]["no_bet"]:
+            st.caption("⚠️ Öneri yok: bu soruda sonuç belirsiz.")
     lh, la = result["xg"]
-    cards.kpis({f"{row['home']} gol beklentisi": f"{lh:.2f}", f"{row['away']} gol beklentisi": f"{la:.2f}",
-                "İlk yarı toplam beklenti": f"{sum(result['ht_xg']):.2f}" if result["ht_xg"] else "Yetersiz",
-                "Güven seviyesi": result["confidence"]})
-    first, last = result["range"]
-    st.caption(f"Model: {goals.MODEL}. Veri: {first:%d.%m.%Y} - {last:%d.%m.%Y}, ligde {result['n']} maç, "
-               f"takım başına en az {result['team_n']}. Kadro ve sakatlık verisi yok. Kesin sonuç değildir.")
-else:
-    st.warning("NO BET (YETERSİZ VERİ): " + " ".join(result["reasons"]))
-
-st.subheader("Form karşılaştırması")
-table = []
-for team in (row["home"], row["away"]):
-    all_ = [x for x in past if team in (x["home"], x["away"])]
-    for label, part in [("Son 5", all_[-5:]), ("Son 10", all_[-10:]),
-                        ("İç saha", [x for x in all_ if x["home"] == team]),
-                        ("Deplasman", [x for x in all_ if x["away"] == team])]:
-        if part:
-            goals_ = [(x["ft_home"], x["ft_away"]) if x["home"] == team else (x["ft_away"], x["ft_home"]) for x in part]
-            table.append({"Takım": team, "Dilim": label, "Maç": len(part),
-                          "G-B-M": "-".join(str(sum(c(f, a) for f, a in goals_)) for c in
-                                            (lambda f, a: f > a, lambda f, a: f == a, lambda f, a: f < a)),
-                          "Atılan ort.": round(sum(f for f, _ in goals_) / len(part), 2),
-                          "Yenilen ort.": round(sum(a for _, a in goals_) / len(part), 2)})
-if table:
-    st.dataframe(pd.DataFrame(table), hide_index=True)
-else:
-    st.write("Veri mevcut değil.")
-
-if result["ok"]:
-    st.subheader("Olasılık tablosu ve gerekçeler")
-    for p in result["picks"]:
-        label = "NO BET" if p["no_bet"] else f"{p['pick']} %{100 * p['p']:.1f}"
-        with st.expander(f"{p['market']}: {label}"):
-            st.write(", ".join(f"{k}: %{100 * v:.1f}" for k, v in p["probs"].items()))
-            gap = "hesaplanamadı" if result["gap"] is None else f"{100 * result['gap']:.0f} puan"
-            st.write(p["no_bet"] or "Eşik aşıldı.")
-            st.caption(f"Gol beklentisi {lh:.2f} - {la:.2f}; form modeliyle 1X2 farkı: {gap}. "
-                       f"Güven: {result['confidence']}.")
-    st.subheader("Öne çıkan analizler")
-    good = sorted((p for p in result["picks"] if not p["no_bet"]), key=lambda p: -p["p"])[:3]
-    for p in good:
-        st.write(f"{p['market']}: **{p['pick']}**, %{100 * p['p']:.1f}")
-    if not good:
-        st.write("NO BET: eşiği geçen analiz yok.")
-    st.caption("Oran karşılaştırması yapılmadı; yüksek olasılık değerli bahis demek değildir.")
+    st.write(f"Beklenen gol: **{row['home']} {lh:.1f}**, **{row['away']} {la:.1f}**")
+    st.info(f"Güven: {result['confidence']}. Sakatlık ve kadro bilgisi yok. Model henüz kanıtlanmadı.")
+    with st.expander("Diğer tahminler"):
+        for p in result["picks"]:
+            text = "Öneri yok" if p["no_bet"] else f"{labels.choice(p['market'], p['pick'], row['home'], row['away'])} (%{100 * p['p']:.0f})"
+            st.write(f"{labels.market_name(p['market'])}: {text}")
+    with st.expander("Nasıl hesaplandı?"):
+        st.write(f"Ligdeki {result['n']} bitmiş maçın skorlarından takımların hücum ve savunma gücü hesaplanır. Yeni maçlar daha çok sayılır.")
+    good = [p for p in result["picks"] if not p["no_bet"]]
     if row["state"] in ("TIMED", "SCHEDULED") and good and db.admin_ok("analysis_pin"):
         if st.button("Tahminleri kaydet"):
             if kickoff <= dm.now():
@@ -86,6 +72,4 @@ if result["ok"]:
                     for p in result["picks"] if not p["no_bet"]], "fixture_id,market,model")
                 st.error(e) if e else st.success("Kaydedildi. Önceki kayıtlar değiştirilmez.")
 
-st.subheader("NO BET uyarıları")
-for label in ["Korner", "Kart", "Şut", "Oyuncu"]:
-    st.write(f"{label} analizleri: NO BET (YETERSİZ VERİ, kaynak bu veriyi sağlamıyor).")
+st.caption("Korner, kart, şut ve oyuncu tahmini yok: bu veriler elimizde değil.")

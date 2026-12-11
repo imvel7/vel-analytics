@@ -1,59 +1,54 @@
 import pandas as pd
 import streamlit as st
 from components import cards, picker
-from core import betting, database as db
+from core import betting, database as db, labels
 from core.config import MARKETS
 from services import odds_api
 
-cards.header("Oran Merkezi")
-st.caption(f"Kaynak: The Odds API ({odds_api.status()}). İddaa/Misli oranları otomatik alınmaz; elle girilir.")
-admin = db.admin_ok("odds_pin")
+cards.header("Oranlar")
+st.caption("Bir maç seçin; en yüksek oranı ve hangi sitede olduğunu görün.")
+admin = db.admin_ok()
 if admin:
-    league = st.selectbox("Oran çekilecek lig (2 kredi)", list(odds_api.SPORTS))
-    if st.button("Oranları güncelle"):
-        message, error = odds_api.fetch(league)
-        st.error(error) if error else st.success(message)
+    with st.expander("Yönetici: oranları güncelle"):
+        league = st.selectbox("Lig (2 kredi)", list(odds_api.SPORTS))
+        if st.button("Oranları güncelle"):
+            message, error = odds_api.fetch(league)
+            st.error(error) if error else st.success(message)
+        st.caption(odds_api.status())
 match, rows, result = picker.pick("o_", admin)
 if match is None:
     st.stop()
+home, away = match["name"].split(" - ", 1)
 if admin:
-    with st.expander("Manuel oran ekle"):
-        market = st.selectbox("Pazar", list(MARKETS))
-        selection = st.selectbox("Seçim", MARKETS[market])
+    with st.expander("Yönetici: elle oran ekle"):
+        market = st.selectbox("Bahis türü", list(MARKETS), format_func=labels.market_name)
+        selection = st.selectbox("Seçenek", MARKETS[market], format_func=lambda s: labels.choice(market, s, home, away))
         odd = st.number_input("Oran", 1.01, 1000.0, 2.0, 0.01)
-        source = st.text_input("Kaynak", "İddaa", max_chars=50)
+        source = st.text_input("Site", "İddaa", max_chars=50)
         if st.button("Kaydet"):
             error = db.insert("odds", {"fixture_id": match["id"], "league": match["league"],
                 "kickoff": match["utc"], "match_name": match["name"], "market": market,
                 "selection": selection, "odd": odd, "source": source or "Manuel", "origin": "manual"})
-            st.error(error) if error else st.success("Kaydedildi. Görmek için sayfayı yenileyin.")
+            st.error(error) if error else st.success("Kaydedildi.")
 if not rows:
-    st.info("Bu maç için oran yok.")
+    st.info("Bu maç için henüz oran yok.")
     st.stop()
-df = pd.DataFrame(rows)
-df["odd"] = df["odd"].astype(float)
-df["köken"] = df["origin"].map({"api": "API", "manual": "Manuel"})
-market = st.selectbox("Bahis pazarı", sorted(df["market"].unique()))
-part = df[df["market"] == market]
-st.subheader("Karşılaştırma")
-st.dataframe(part.groupby("selection")["odd"].agg(["max", "min", "mean", "count"]).round(2)
-             .rename(columns={"max": "En yüksek", "min": "En düşük", "mean": "Ortalama", "count": "Kaynak"}))
-margin, fair = betting.market_fair(rows, market, MARKETS.get(market, []))
-st.caption(f"Ortalama bahisçi marjı: %{100 * margin:.1f}" if margin is not None else "Marj: Veri mevcut değil.")
-st.dataframe(part.assign(değişim=part["change"].map(lambda c: f"▲ {c}" if c > 0 else f"▼ {-c}" if c < 0 else "-"))
-             [["selection", "odd", "değişim", "source", "köken", "updated_at"]]
-             .sort_values(["selection", "odd"], ascending=[True, False]), hide_index=True)
-st.subheader("Value analizi (en yüksek oran)")
-for selection, group in part.groupby("selection"):
-    best = group.loc[group["odd"].idxmax()]
-    p, no_bet = betting.model_prob(result, market, selection)
-    confidence = result.get("confidence") if result else None
-    fp = fair.get(selection) if fair else None
-    verdict = betting.evaluate(p, best["odd"], fp, confidence, no_bet, best["updated_at"])
-    with st.expander(f"{selection} @ {best['odd']:.2f}: {verdict}"):
-        st.write(f"İma edilen: %{100 * betting.implied(best['odd']):.1f}. Marjsız piyasa: "
-                 + (f"%{100 * fp:.1f}." if fp is not None else "Veri mevcut değil."))
-        if p is not None:
-            st.write(f"Model: %{100 * p:.1f}. EV: {betting.ev(p, best['odd']):+.3f}. Value: %{100 * betting.ev(p, best['odd']):+.1f}.")
-        st.caption(f"Veri: {'yeterli' if p is not None else 'yetersiz'}. Güven: {confidence or 'Veri mevcut değil'}. "
-                   f"Kaynak: {best['source']} ({best['köken']}). Pozitif EV kazanç garantisi değildir.")
+available = sorted({r["market"] for r in rows}, key=lambda x: (x != "Maç sonucu", x != "Gol 2.5", x))
+market = st.selectbox("Bahis türü", available, format_func=labels.market_name)
+part = [r for r in rows if r["market"] == market]
+fair = betting.market_fair(rows, market, MARKETS.get(market, []))[1]
+for selection in MARKETS.get(market, sorted({r["selection"] for r in part})):
+    group = [r for r in part if r["selection"] == selection]
+    if not group:
+        continue
+    best = max(group, key=lambda r: float(r["odd"]))
+    p, _ = betting.model_prob(result, market, selection)
+    st.subheader(labels.choice(market, selection, home, away))
+    cards.kpis({f"En yüksek: {best['source']}": f"{float(best['odd']):.2f}",
+                "Piyasaya göre ihtimal": f"%{100 * fair[selection]:.0f}" if fair else "—",
+                "Bizim modele göre": f"%{100 * p:.0f}" if p is not None else "—"})
+st.caption("İki ihtimal farklıysa bu fırsat olduğunu göstermez; model henüz kanıtlanmadı.")
+with st.expander("Tüm sitelerin oranları"):
+    st.dataframe(pd.DataFrame([{"Seçenek": labels.choice(market, r["selection"], home, away), "Oran": float(r["odd"]),
+        "Site": r["source"], "Değişim": r["change"], "Güncelleme": r["updated_at"][:16].replace("T", " ") + " UTC"}
+        for r in part]).sort_values(["Seçenek", "Oran"], ascending=[True, False]), hide_index=True)

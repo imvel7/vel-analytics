@@ -23,9 +23,9 @@ def kpis(items: dict):
     st.markdown(f'<div class="kpi">{html}</div>', unsafe_allow_html=True)
 
 
-def match_card(m):
-    score = f" | {m['score']}" if m["score"] != "Veri mevcut değil" else ""
-    st.markdown(f'<div class="match"><small>{escape(m["league"])}, {m["date"]:%d.%m} {m["time"]}, '
-                f'{escape(m["status"])}</small><br><b>{escape(m["name"] + score)}</b><br>'
-                f'<small>Kaynak: {escape(m["source"])}, alındı {m["updated"]}</small></div>',
-                unsafe_allow_html=True)
+def match_card(m, note: str = ""):
+    state = "" if m["state"] in ("TIMED", "SCHEDULED") else f" | {m['status']}"
+    score = f"  {m['score']}" if m["score"] != "Veri mevcut değil" else ""
+    extra = f"<br><small>{escape(note)}</small>" if note else ""
+    st.markdown(f'<div class="match"><small>{escape(m["league"])} | {m["date"]:%d.%m} saat {m["time"]}{escape(state)}</small>'
+                f'<br><b>{escape(m["name"] + score)}</b>{extra}</div>', unsafe_allow_html=True)
