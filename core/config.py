@@ -8,13 +8,13 @@ BIG_FOUR = ["Galatasaray", "Fenerbahçe", "Beşiktaş", "Trabzonspor"]
 LEAGUES = ["Premier League", "La Liga", "Serie A", "Bundesliga", "Ligue 1",
            "UEFA Şampiyonlar Ligi", "UEFA Avrupa Ligi", "UEFA Konferans Ligi",
            "Süper Lig"]
-MARKETS = {
-    "Maç sonucu": ["1", "X", "2"],
-    "Gol 2.5": ["Üst", "Alt"],
-    "Karşılıklı gol": ["Var", "Yok"],
-    "Korner 9.5": ["Üst", "Alt"],
-    "Kart 4.5": ["Üst", "Alt"],
-}
+OU = ["Üst", "Alt"]
+MARKETS = {"Maç sonucu": ["1", "X", "2"], "Çifte şans": ["1X", "12", "X2"],
+           "Karşılıklı gol": ["Var", "Yok"],
+           **{f"Gol {n}.5": OU for n in range(5)},
+           **{f"{t} golü {n}.5": OU for t in ("Ev", "Dep.") for n in range(3)},
+           **{m: OU for m in ["Korner 8.5", "Korner 9.5", "Korner 10.5", "Ev korneri 4.5",
+                              "Dep. korneri 4.5", "Kart 3.5", "Kart 4.5", "Şut 24.5", "İsabetli şut 8.5"]}}
 
 
 def secret(name: str) -> str:

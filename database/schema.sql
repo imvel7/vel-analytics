@@ -52,3 +52,7 @@ grant all on fixtures, api_usage to service_role;
 -- 3. aşama
 alter table predictions add column if not exists fixture_id bigint, add column if not exists league text, add column if not exists model text;
 create unique index if not exists predictions_model_idx on predictions (fixture_id, market, model);
+
+-- 4. aşama
+alter table odds add column if not exists fixture_id bigint, add column if not exists league text, add column if not exists kickoff timestamptz, add column if not exists origin text not null default 'manual';
+create index if not exists odds_match_idx on odds (league, kickoff, match_name);

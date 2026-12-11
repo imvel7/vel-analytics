@@ -1,47 +1,72 @@
 import pandas as pd
 import streamlit as st
-from components import cards
-from core import database as db, data_manager as dm
+from components import cards, picker
+from core import betting, database as db
 from core.config import MARKETS
 
 cards.header("Kupon Oluşturucu")
-m, error = dm.load_matches(dm.today())
-if error:
-    st.error(error)
+admin = db.admin_ok("coupon_pin")
 picks = st.session_state.setdefault("coupon", [])
-name = st.selectbox("Maç", m[m["state"].isin(["TIMED", "SCHEDULED"])]["name"])
-market = st.selectbox("Market", list(MARKETS))
-selection = st.selectbox("Seçim", MARKETS[market])
-odd = st.number_input("Oran", 1.01, 1000.0, 1.50, 0.01)
-if st.button("Kupona ekle", type="primary", disabled=name is None):
-    new = {"match": name, "market": market, "selection": selection, "odd": odd}
-    if any(p["match"] == name and p["market"] == market for p in picks):
-        st.error("Bu maçın bu marketi zaten kuponda.")
-    else:
-        picks.append(new)
+match, rows, result = picker.pick("c_", admin)
+if match:
+    market = st.selectbox("Pazar", list(MARKETS))
+    selection = st.selectbox("Seçim", MARKETS[market])
+    found = [r for r in rows if r["market"] == market and r["selection"] == selection]
+    best = max(found, key=lambda r: float(r["odd"])) if found else None
+    odd = st.number_input("Oran", 1.01, 1000.0, float(best["odd"]) if best else 1.50, 0.01,
+                          key=f"{match['name']}{market}{selection}")
+    from_source = best is not None and float(best["odd"]) == odd
+    st.caption(f"Kaynak: {best['source']}, {best['updated_at']}" if from_source else "Kaynak: Manuel giriş")
+    if st.button("Kupona ekle", type="primary"):
+        if any(p["match"] == match["name"] and p["market"] == market for p in picks):
+            st.error("Bu maçın bu pazarı zaten kuponda.")
+        else:
+            p, no_bet = betting.model_prob(result, market, selection)
+            fair = betting.market_fair(rows, market, MARKETS[market])[1]
+            verdict = betting.evaluate(p, odd, fair.get(selection) if fair else None,
+                result.get("confidence") if result else None, no_bet, best["updated_at"] if from_source else None)
+            picks.append({"match": match["name"], "market": market, "selection": selection, "odd": odd,
+                          "source": best["source"] if from_source else "Manuel", "p": p, "verdict": verdict,
+                          "uid": st.session_state.setdefault("uid", 0)})
+            st.session_state["uid"] += 1
 for i, p in enumerate(picks):
-    st.write(f"**{p['match']}**: {p['market']} {p['selection']} @ {p['odd']:.2f}")
-    if st.button("Seçimi sil", key=f"del{i}"):
+    st.write(f"**{p['match']}**: {p['market']} {p['selection']}")
+    new = st.number_input("Oran", 1.01, 1000.0, float(p["odd"]), 0.01, key=f"edit{p.get('uid', i)}")
+    if new != p["odd"]:
+        p.update(odd=new, source="Manuel", verdict="Oran değiştirildi, yeniden değerlendirin")
+    chance = "Veri mevcut değil" if p.get("p") is None else f"%{100 * p['p']:.1f}"
+    st.caption(f"Kaynak: {p.get('source')}. Model: {chance}. {p.get('verdict', '')}")
+    if st.button("Sil", key=f"del{p.get('uid', i)}"):
         picks.pop(i)
         st.rerun()
-if not picks:
-    st.info("Kupon boş. Yukarıdan seçim ekleyin.")
-else:
-    total = dm.combined_odds(picks)
-    cards.kpis({"Kombine oran": f"{total:.2f}", "Seçim sayısı": len(picks)})
-    st.warning("Korelasyon kontrolü henüz yapılmıyor. Seçimler bağımsız olmayabilir.")
-    if len({p["match"] for p in picks}) < len(picks):
-        st.error("Aynı maçtan birden çok seçim var: çarpım oranı yanıltıcı olabilir.")
-    if db.admin_ok("coupon_pin") and st.button("Kuponu kaydet"):
+if picks:
+    total = betting.combined(picks)
+    stake = st.number_input("Bahis tutarı (TL)", 0.0, 1e6, 100.0, 10.0)
+    win, profit = betting.payout(total, stake)
+    cards.kpis({"Toplam oran": f"{total:.2f}", "Seçim": len(picks),
+                "Potansiyel kazanç": f"{win:.2f} TL", "Net kâr": f"{profit:.2f} TL"})
+    for warning in betting.correlations(picks):
+        st.warning(warning)
+    chance = betting.combined_probability(picks)
+    if chance is not None:
+        st.write(f"Bağımsızlık varsayımıyla tahmini olasılık: %{100 * chance:.1f}, EV: {betting.ev(chance, total):+.2f}")
+        st.caption("Model doğrulanmadığı için bu değerlere dayanarak para yatırmayın.")
+    else:
+        st.error("Kupon olasılığı ve EV hesaplanmadı: YETERSİZ VERİ veya aynı maçtan seçim var.")
+    st.caption("Kadro, sakatlık ve maç istatistiği verisi yok. Kazanç garantisi yoktur. 18+")
+    if admin and st.button("Kuponu kaydet"):
         error = db.insert("coupons", {"selections": picks, "total_odds": total})
         st.error(error) if error else st.success("Kupon kaydedildi.")
-saved, error = db.fetch("coupons", 20)
-st.subheader("Kayıtlı kuponlar (herkese görünür)")
-if error:
-    st.warning(error)
-elif saved:
-    st.dataframe(pd.DataFrame([{"Tarih": c["created_at"][:10], "Oran": c["total_odds"],
-        "Seçimler": "; ".join(f"{'[DEMO] ' if s.get('demo') else ''}{s['match']} {s['market']} {s['selection']}"
-                             for s in c["selections"])} for c in saved]), hide_index=True)
 else:
-    st.info("Kayıtlı kupon yok.")
+    st.info("Kupon boş.")
+if admin:
+    st.subheader("Kayıtlı kuponlar")
+    saved, error = db.fetch("coupons", 30)
+    if error:
+        st.error(error)
+    for c in saved:
+        with st.expander(f"{c['created_at'][:10]} | oran {c['total_odds']}"):
+            st.dataframe(pd.DataFrame(c["selections"]).drop(columns=["uid", "p", "demo"], errors="ignore"), hide_index=True)
+            if st.button("Kuponu sil", key=f"coupon{c['id']}"):
+                db.delete("coupons", c["id"])
+                st.rerun()

@@ -20,7 +20,7 @@ def _get(path: str, params: dict):
     if not token:
         return None, "FOOTBALL_DATA_TOKEN tanımlı değil."
     for attempt in (1, 2):
-        recent, error = db.select("api_usage", lambda q: q.gte("called_at", _since(minutes=1)))
+        recent, error = db.select("api_usage", lambda q: q.eq("source", SOURCE).gte("called_at", _since(minutes=1)))
         if error:
             return None, error
         if len(recent) >= 9:
@@ -93,7 +93,7 @@ def sync():
 def status() -> str:
     if not secret("FOOTBALL_DATA_TOKEN"):
         return "Anahtar eksik"
-    last, error = db.select("api_usage", lambda q: q.order("id", desc=True).limit(1))
+    last, error = db.select("api_usage", lambda q: q.eq("source", SOURCE).order("id", desc=True).limit(1))
     if error or not last:
         return "Henüz istek yok"
     return "Bağlı" if last[0]["status_code"] == 200 else f"Hata (HTTP {last[0]['status_code']})"

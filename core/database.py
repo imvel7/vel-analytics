@@ -66,3 +66,7 @@ def upsert(table: str, rows: list):
 def upsert_new(table: str, rows: list, conflict: str):
     """Var olan kaydı değiştirmeden yalnızca yenileri ekler."""
     return _run(lambda: _table(table).upsert(rows, on_conflict=conflict, ignore_duplicates=True).execute())[1]
+
+
+def delete(table: str, row_id: int):
+    return _run(lambda: _table(table).delete().eq("id", row_id).execute())[1]

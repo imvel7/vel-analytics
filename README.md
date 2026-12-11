@@ -40,3 +40,9 @@ Secrets'a `FOOTBALL_DATA_TOKEN` ekleyin. Tablolar: `fixtures`, `api_usage`.
 - NO BET: az veya eski veri, düşük olasılık, form modeliyle çelişki. Kadro verisi olmadığından güven en fazla "Orta".
 - Korner, kart, şut, oyuncu: veri yok.
 - Test: `python -m unittest discover -s tests`
+
+## 4. aşama: oran ve kupon
+- The Odds API (ücretsiz, ayda 500 kredi; lig yenileme 2 kredi, yalnızca yönetici). Pazarlar: 1X2 ve alt/üst.
+- İddaa/Misli: izinli resmî API bulunamadı, scraping yok, elle giriş.
+- Manuel oranlar ve kayıtlı kuponlar yalnızca yöneticiye görünür.
+- Model doğrulanmadığı için hiçbir seçim "value bet" sayılmaz (`core/betting.py: MODEL_VALIDATED`).
