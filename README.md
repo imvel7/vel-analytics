@@ -46,3 +46,6 @@ Secrets'a `FOOTBALL_DATA_TOKEN` ekleyin. Tablolar: `fixtures`, `api_usage`.
 - İddaa/Misli: izinli resmî API bulunamadı, scraping yok, elle giriş.
 - Manuel oranlar ve kayıtlı kuponlar yalnızca yöneticiye görünür.
 - Model doğrulanmadığı için hiçbir seçim "value bet" sayılmaz (`core/betting.py: MODEL_VALIDATED`).
+
+## Sade sürüm
+Korner/kart/şut ve Süper Lig: football-data.co.uk CSV. Bahisçi adları gösterilmez. Kupon önerisi en olası seçimlerdir, value bet değildir.

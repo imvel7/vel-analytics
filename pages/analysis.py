@@ -2,7 +2,8 @@ import pandas as pd
 import streamlit as st
 from components import cards
 from core import database as db, data_manager as dm, labels
-from models import goals
+from models import counts, goals
+from services import stats
 
 cards.header("Maç Analizi")
 m, error = dm.load_matches()
@@ -48,7 +49,7 @@ else:
                           ("İki takım da gol atar mı?", "Karşılıklı gol")]:
         st.subheader(title)
         for key, value in picks[market]["probs"].items():
-            st.progress(min(max(value, 0.0), 1.0), text=f"{labels.choice(market, key, row['home'], row['away'])}: %{100 * value:.0f}")
+            cards.bar(labels.choice(market, key, row["home"], row["away"]), value)
         if picks[market]["no_bet"]:
             st.caption("⚠️ Öneri yok: bu soruda sonuç belirsiz.")
     lh, la = result["xg"]
@@ -61,7 +62,7 @@ else:
     with st.expander("Nasıl hesaplandı?"):
         st.write(f"Ligdeki {result['n']} bitmiş maçın skorlarından takımların hücum ve savunma gücü hesaplanır. Yeni maçlar daha çok sayılır.")
     good = [p for p in result["picks"] if not p["no_bet"]]
-    if row["state"] in ("TIMED", "SCHEDULED") and good and db.admin_ok("analysis_pin"):
+    if row["id"] > 0 and row["state"] in ("TIMED", "SCHEDULED") and good and db.admin_ok("analysis_pin"):
         if st.button("Tahminleri kaydet"):
             if kickoff <= dm.now():
                 st.error("Maç başlamış, kayıt yapılamaz.")
@@ -72,4 +73,15 @@ else:
                     for p in result["picks"] if not p["no_bet"]], "fixture_id,market,model")
                 st.error(e) if e else st.success("Kaydedildi. Önceki kayıtlar değiştirilmez.")
 
-st.caption("Korner, kart, şut ve oyuncu tahmini yok: bu veriler elimizde değil.")
+rows, error = stats.season(row["league"])
+extra = counts.predict(rows, row["home"], row["away"], row["utc"].replace("Z", "+00:00")) if not error else {}
+for label, icon, color in [("Korner", "🚩", "#2F80ED"), ("Kart", "🟨", "#F2B705"), ("İsabetli şut", "🎯", "#12B886")]:
+    st.subheader(f"{icon} {label}")
+    data = extra.get(label)
+    if not data:
+        st.write(error or "Yeterli veri yok.")
+        continue
+    st.write(f"Beklenen toplam: **{data['total']:.1f}** ({row['home']} {data['home']:.1f}, {row['away']} {data['away']:.1f})")
+    for line, p in data["lines"].items():
+        cards.bar(f"{int(line) + 1} veya fazla", p, color)
+st.caption("Korner, kart (sarı) ve şut tahminleri geriye dönük test edilmedi. Oyuncu verisi yok. İstatistik: football-data.co.uk.")

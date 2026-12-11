@@ -3,11 +3,32 @@ import streamlit as st
 from components import cards, picker
 from core import betting, database as db, labels
 from core.config import MARKETS
+from core import data_manager as dm
+from models import coupon, goals
 
 cards.header("Kuponum")
 st.caption("1) Maçı seçin. 2) Tahmininizi seçin. 3) Kupona ekleyin.")
 admin = db.admin_ok("coupon_pin")
 picks = st.session_state.setdefault("coupon", [])
+st.subheader("✨ Sitenin kupon önerisi")
+upcoming, _ = dm.load_matches(dm.today())
+upcoming = upcoming[upcoming["state"].isin(["TIMED", "SCHEDULED"])].head(30)
+histories, items = {}, []
+for _, m in upcoming.iterrows():
+    if m["league"] not in histories:
+        histories[m["league"]] = dm.league_history(m["league"])[0]
+    items.append((m, goals.predict(histories[m["league"]], m["home"], m["away"], goals.when({"utc_date": m["utc"]}))))
+idea = coupon.suggest(items)
+for p in idea:
+    home, away = p["match"].split(" - ", 1)
+    cards.bar(f"{p['match']}: {labels.choice(p['market'], p['selection'], home, away)}", p["p"])
+if idea:
+    chance = betting.combined_probability(idea)
+    st.warning(f"Hepsinin birden tutma ihtimali yaklaşık %{100 * chance:.0f}. Yani tutmama ihtimali %{100 - 100 * chance:.0f}.")
+    st.caption("En olası seçimlerdir; kârlı olduğu anlamına gelmez. Model henüz kanıtlanmadı. 18+")
+else:
+    st.info("Şu an güvenle önerilecek en az iki seçim yok.")
+st.subheader("Kendi kuponunuz")
 match, rows, result = picker.pick("c_", admin)
 if match:
     market = st.selectbox("Bahis türü", list(MARKETS), format_func=labels.market_name)
@@ -17,7 +38,7 @@ if match:
     odd = st.number_input("Oran", 1.01, 1000.0, float(best["odd"]) if best else 1.50, 0.01,
                           key=f"{match['name']}{market}{selection}")
     from_source = best is not None and float(best["odd"]) == odd
-    st.caption(f"Kaynak: {best['source']}, {best['updated_at']}" if from_source else "Kaynak: Manuel giriş")
+    st.caption("Piyasa oranı" if from_source else "Elle girilen oran")
     if st.button("Kupona ekle", type="primary"):
         if any(p["match"] == match["name"] and p["market"] == market for p in picks):
             st.error("Bu maçın bu pazarı zaten kuponda.")
@@ -27,7 +48,7 @@ if match:
             verdict = betting.evaluate(p, odd, fair.get(selection) if fair else None,
                 result.get("confidence") if result else None, no_bet, best["updated_at"] if from_source else None)
             picks.append({"match": match["name"], "market": market, "selection": selection, "odd": odd,
-                          "source": best["source"] if from_source else "Manuel", "p": p, "verdict": verdict,
+                          "source": "Piyasa" if from_source else "Manuel", "p": p, "verdict": verdict,
                           "uid": st.session_state.setdefault("uid", 0)})
             st.session_state["uid"] += 1
 for i, p in enumerate(picks):

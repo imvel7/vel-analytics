@@ -2,7 +2,7 @@ from datetime import datetime, time, timedelta
 import pandas as pd
 from core import database as db
 from core.config import TZ
-from services import football_api
+from services import football_api, stats
 
 STATUS = {"SCHEDULED": "Planlandı", "TIMED": "Planlandı", "IN_PLAY": "Canlı (gecikmeli)",
           "PAUSED": "Devre arası (gecikmeli)", "FINISHED": "Bitti", "POSTPONED": "Ertelendi",
@@ -45,7 +45,8 @@ def load_matches(start=None, end=None):
     high = datetime.combine(end, time.max, TZ).isoformat()
     rows, db_error = db.select("fixtures", lambda q: q.gte("utc_date", low)
                                .lte("utc_date", high).order("utc_date").limit(1000))
-    return to_frame(rows), error or db_error
+    extra = [r for r in stats.super_lig()[0] if low <= _local(r["utc_date"]).isoformat() <= high]
+    return to_frame(sorted(rows + extra, key=lambda r: _local(r["utc_date"]))), error or db_error
 
 
 def last_matches(team: str, count: int = 5):
@@ -86,5 +87,8 @@ def now():
 
 
 def league_history(league: str):
+    if league == "Süper Lig":
+        rows, error = stats.super_lig()
+        return [r for r in rows if r["status"] == "FINISHED"], error
     return db.select("fixtures", lambda q: q.eq("league", league).eq("status", "FINISHED")
                      .order("utc_date").limit(1000))

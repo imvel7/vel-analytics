@@ -2,6 +2,7 @@
 import requests
 from core import betting, database as db
 from core.config import secret
+from services import stats
 
 SOURCE = "the-odds-api"
 SPORTS = {"Premier League": "soccer_epl", "La Liga": "soccer_spain_la_liga",
@@ -28,6 +29,8 @@ def fetch(league: str):
         return None, f"Oran isteği başarısız (HTTP {r.status_code}). Kalan kredi: {left}"
     fixtures, error = db.select("fixtures", lambda q: q.eq("league", league).in_("status", ["TIMED", "SCHEDULED"])
                                 .order("utc_date").limit(1000))
+    if league == "Süper Lig":
+        fixtures, error = [x for x in stats.super_lig()[0] if x["status"] == "TIMED"], None
     if error:
         return None, error
     rows = betting.parse_events(r.json(), league, fixtures)

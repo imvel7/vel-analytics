@@ -1,4 +1,4 @@
-import pandas as pd
+
 import streamlit as st
 from components import cards, picker
 from core import betting, database as db, labels
@@ -6,7 +6,7 @@ from core.config import MARKETS
 from services import odds_api
 
 cards.header("Oranlar")
-st.caption("Bir maç seçin; en yüksek oranı ve hangi sitede olduğunu görün.")
+st.caption("Bir maç seçin; oranları ve ihtimalleri görün.")
 admin = db.admin_ok()
 if admin:
     with st.expander("Yönetici: oranları güncelle"):
@@ -41,14 +41,14 @@ for selection in MARKETS.get(market, sorted({r["selection"] for r in part})):
     group = [r for r in part if r["selection"] == selection]
     if not group:
         continue
-    best = max(group, key=lambda r: float(r["odd"]))
+    odds = [float(r["odd"]) for r in group]
+    mean = sum(odds) / len(odds)
     p, _ = betting.model_prob(result, market, selection)
     st.subheader(labels.choice(market, selection, home, away))
-    cards.kpis({f"En yüksek: {best['source']}": f"{float(best['odd']):.2f}",
-                "Piyasaya göre ihtimal": f"%{100 * fair[selection]:.0f}" if fair else "—",
-                "Bizim modele göre": f"%{100 * p:.0f}" if p is not None else "—"})
-st.caption("İki ihtimal farklıysa bu fırsat olduğunu göstermez; model henüz kanıtlanmadı.")
-with st.expander("Tüm sitelerin oranları"):
-    st.dataframe(pd.DataFrame([{"Seçenek": labels.choice(market, r["selection"], home, away), "Oran": float(r["odd"]),
-        "Site": r["source"], "Değişim": r["change"], "Güncelleme": r["updated_at"][:16].replace("T", " ") + " UTC"}
-        for r in part]).sort_values(["Seçenek", "Oran"], ascending=[True, False]), hide_index=True)
+    cards.kpis({"Ortalama oran": f"{mean:.2f}", "En yüksek oran": f"{max(odds):.2f}",
+                "100 TL yatırılırsa dönen": f"{100 * mean:.0f} TL"})
+    if fair:
+        cards.bar("Piyasaya göre ihtimal", fair[selection], "#2F80ED")
+    if p is not None:
+        cards.bar("Bizim modele göre", p, "#c33cff")
+st.caption("İki ihtimalin farklı olması fırsat demek değildir; model henüz kanıtlanmadı. Oran yükseldikçe ihtimal düşer.")
