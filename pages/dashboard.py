@@ -21,7 +21,7 @@ cards.kpis({"Bugün": len(today), "Canlı": len(live), "Biten": int((today["stat
 if len(live):
     cards.section("Canlı")
     for _, r in live.iterrows():
-        cards.match_card(r, "Skor gecikmeli gelir")
+        cards.match_item(r, "Skor gecikmeli gelir", where="live")
 picks, notes = [], {}
 for _, r in soon.head(12).iterrows():
     res = analyze(r["league"], r["home"], r["away"], r["utc"])
@@ -32,19 +32,15 @@ for _, r in soon.head(12).iterrows():
         picks.append((probs[best], r))
 cards.section("Öne çıkan analizler")
 for p, r in sorted(picks, key=lambda x: -x[0])[:3]:
-    cards.match_card(r, notes[r["id"]])
-    if st.button("Analizi aç", key=f"top{r['id']}"):
-        st.session_state["match"], st.session_state["match_row"] = r["name"], r.to_dict()
-        st.switch_page("pages/analysis.py")
+    cards.match_item(r, notes[r["id"]], where="top")
 if not picks:
     st.caption("Tahmin için yeterli veri olan yaklaşan maç yok.")
 cards.section("Bugün ve yaklaşan maçlar")
 for _, r in soon.head(10).iterrows():
-    cards.match_card(r, notes.get(r["id"], "Tahmin yok"))
+    cards.match_item(r, notes.get(r["id"], "Tahmin yok"), where="soon")
 if soon.empty:
     st.caption("Yaklaşan maç bulunamadı.")
 cards.section("Veri durumu")
 ok, when = cards.data_status()
-st.dataframe({"Kaynak": ["Maç verisi", "Oranlar", "Korner/kart/şut"], "Durum": [football_api.status(), odds_api.status(), "CSV, 6 saatte bir"],
-              "Son güncelleme": [when, "Oranlar sayfasında", "—"]}, hide_index=True)
+cards.rows([("Maç verisi", f"{football_api.status()} · {when}"), ("Oranlar", odds_api.status()), ("Korner, kart, şut", "CSV, 6 saatte bir")])
 st.caption("Tahminler henüz kanıtlanmadı; bahis önerisi değildir. 18+")

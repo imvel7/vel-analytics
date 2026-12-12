@@ -29,3 +29,7 @@ cards.section("Tema")
 st.write("Siyah-kırmızı. Renkler .streamlit/config.toml dosyasından değiştirilir.")
 cards.section("Sistem")
 st.write(f"Sürüm {VERSION}. Uygulama çalışıyor.")
+
+cards.section("Telegram botu")
+cards.rows([("Durum", telegram_service.status()), ("Komutlar", "/today /live /analysis /goals /corners /odds /status"),
+            ("Bildirim", "/bildirim gunluk|canli|rapor ac|kapat"), ("Yanıt süresi", "15 dakikaya kadar gecikebilir")])

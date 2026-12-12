@@ -5,9 +5,11 @@ from core.config import LEAGUES
 
 cards.header("Maçlar")
 with st.expander("Filtreler", expanded=False):
-    league = st.selectbox("Lig", ["Tümü"] + LEAGUES)
-    date = st.date_input("Tarih (boşsa dün ve sonraki 7 gün)", value=None, format="DD.MM.YYYY")
-    query = st.text_input("Takım ara").strip()
+    c1, c2 = st.columns(2)
+    league = c1.selectbox("Lig", ["Tümü"] + LEAGUES)
+    date = c2.date_input("Tarih", value=None, format="DD.MM.YYYY")
+    query = st.text_input("Takım ara", placeholder="Örn. Arsenal").strip()
+st.caption("Tarih seçilmezse dün ve sonraki 7 gün gösterilir.")
 m, error = dm.load_matches(date, date)
 if error:
     st.error(error)
@@ -21,9 +23,9 @@ elif m.empty:
     st.info("Veri mevcut değil. Filtreleri değiştirin.")
 if len(m) > 40:
     st.caption(f"{len(m)} maçın ilk 40'ı gösteriliyor. Filtre kullanın.")
+day = None
 for _, match in m.head(40).iterrows():
-    cards.match_card(match)
-    if st.button("Maç detayını aç", key=f"m{match['id']}"):
-        st.session_state["match"] = match["name"]
-        st.session_state["match_row"] = match.to_dict()
-        st.switch_page("pages/analysis.py")
+    if match["date"] != day:
+        day = match["date"]
+        cards.section(f"{day:%d.%m.%Y}")
+    cards.match_item(match, where="list")

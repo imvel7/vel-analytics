@@ -8,7 +8,7 @@ NAV = [("dashboard", "Ana Sayfa", "dashboard"), ("matches", "Maçlar", "sports_s
 
 
 def render():
-    st.logo("assets/logo.svg", size="large")
+    st.logo("assets/logo.svg", size="medium")
     nav = st.navigation([st.Page(f"pages/{f}.py", title=t, icon=f":material/{i}:") for f, t, i in NAV])
     with st.sidebar.expander("Yönetici girişi"):
         db.admin_login()
