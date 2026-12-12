@@ -6,13 +6,14 @@ from core import database as db
 CSS = """<style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 :root{--bg:#0A0A0B;--s1:#111113;--s2:#17171A;--line:#222226;--tx:#ECECEE;--mu:#8B8B94;--red:#E5303C;--grn:#2EB67D;--amb:#D9A441}
-html,body,.stApp,[class*="st-"]{font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+.top,.pt,.sec,.kpi,.mr,.bar,.chip,.nb,h1,h2,h3,.stApp p{font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+[data-testid="stIconMaterial"],.material-symbols-rounded{font-family:'Material Symbols Rounded'!important}
 .stApp{background:var(--bg);color:var(--tx)}
 #MainMenu,footer,[data-testid="stToolbar"],[data-testid="stDecoration"]{display:none!important}
 [data-testid="stHeader"]{background:transparent}
-.block-container{padding:3rem 14px 6.5rem!important;max-width:1000px}
+.block-container{padding:3rem 14px 3rem!important;max-width:1000px}
 h1,h2,h3{letter-spacing:-.01em;font-weight:700}
-.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.top{display:flex;justify-content:flex-end;align-items:center;margin-bottom:10px}
 .brand{font-weight:700;letter-spacing:.14em;font-size:12px}.brand i{display:inline-block;width:8px;height:8px;background:var(--red);margin-right:8px}
 .chip{font-size:11px;color:var(--mu);border:1px solid var(--line);border-radius:99px;padding:3px 10px;white-space:nowrap}
 .chip b{color:var(--grn)}.chip em{color:var(--red);font-style:normal;font-weight:600}
@@ -40,12 +41,6 @@ h1,h2,h3{letter-spacing:-.01em;font-weight:700}
 .stButton button,[data-testid="stPageLink-NavLink"]{border-radius:6px}
 .stButton button{background:var(--s2);border:1px solid var(--line);color:var(--tx)}.stButton button[kind="primary"]{background:var(--red);border-color:var(--red)}
 [data-testid="stDataFrame"]{border:1px solid var(--line);border-radius:8px}
-.st-key-bnav{position:fixed;left:0;right:0;bottom:0;z-index:999;background:rgba(10,10,11,.96);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
-.st-key-bnav [data-testid="stHorizontalBlock"]{flex-direction:row!important;flex-wrap:nowrap!important;gap:0!important;max-width:620px;margin:auto}
-.st-key-bnav [data-testid="stColumn"],.st-key-bnav [data-testid="column"]{min-width:0!important;flex:1 1 0!important;width:auto!important}
-.st-key-bnav [data-testid="stPageLink-NavLink"]{flex-direction:column;gap:1px;padding:4px 0;justify-content:center;text-align:center;color:var(--mu)}
-.st-key-bnav [data-testid="stPageLink-NavLink"] p{font-size:10px;margin:0}
-.st-key-bnav [aria-current="page"]{color:#fff;background:var(--s2)}
 </style>"""
 
 
@@ -61,7 +56,7 @@ def data_status():
 def header(title: str):
     ok, when = data_status()
     state = f"<b>●</b> Güncelleme {when}" if ok else f"<em>●</em> {when}"
-    st.markdown(f'<div class="top"><span class="brand"><i></i>VEL ANALYTICS</span><span class="chip">{state}</span></div>'
+    st.markdown(f'<div class="top"><span class="chip">{state}</span></div>'
                 f'<div class="pt">{escape(title)}</div>', unsafe_allow_html=True)
 
 
