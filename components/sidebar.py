@@ -3,7 +3,7 @@ from core import database as db
 from core.config import VERSION
 
 NAV = [("dashboard", "Ana Sayfa", "dashboard"), ("matches", "Maçlar", "sports_soccer"),
-       ("analysis", "Maç Analizi", "analytics"), ("odds", "Oranlar", "percent"),
+       ("analysis", "Maç Analizi", "analytics"), ("report", "Günün Raporu", "auto_awesome"), ("odds", "Oranlar", "percent"),
        ("coupons", "Kuponum", "receipt_long"), ("history", "Geçmiş", "history"), ("settings", "Ayarlar", "settings")]
 
 

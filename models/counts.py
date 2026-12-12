@@ -53,3 +53,20 @@ def predict(rows, home, away, as_of):
         out[label] = {"home": eh, "away": ea, "total": total, "n": min(len(mine), len(theirs)),
                       "lines": {line: over_prob(total, total * max(var / mean, 1), line) for line in lines}}
     return out
+
+
+def profile(rows, team, hk, ak, last=10):
+    """Takımın son maçlarında toplam, kendi ve rakibe verilen ortalama."""
+    part = [r for r in rows if r["status"] == "FINISHED" and r[hk] is not None and team in (r["home"], r["away"])][-last:]
+    if len(part) < 5:
+        return None
+    own = [r[hk] if r["home"] == team else r[ak] for r in part]
+    opp = [r[ak] if r["home"] == team else r[hk] for r in part]
+    return {"n": len(part), "total": (sum(own) + sum(opp)) / len(part), "own": sum(own) / len(part), "opp": sum(opp) / len(part)}
+
+
+def best_line(lines: dict, minimum=0.58):
+    """Çizgilerden en yüksek olasılıklı alt/üst seçimi; eşik altındaysa None."""
+    line, p = max(lines.items(), key=lambda kv: max(kv[1], 1 - kv[1]))
+    chance = max(p, 1 - p)
+    return None if chance < minimum else (line, "ÜST" if p >= 0.5 else "ALT", chance)

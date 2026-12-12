@@ -19,3 +19,13 @@ class CountTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ReportTests(unittest.TestCase):
+    def test_best_line(self):
+        self.assertEqual(counts.best_line({8.5: 0.70, 9.5: 0.55, 10.5: 0.30})[1], "ÜST")
+        self.assertEqual(counts.best_line({10.5: 0.30})[1], "ALT")
+        self.assertIsNone(counts.best_line({9.5: 0.52}))
+
+    def test_profile_needs_data(self):
+        self.assertIsNone(counts.profile([], "A", "HC", "AC"))
