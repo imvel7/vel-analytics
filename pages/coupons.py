@@ -10,7 +10,7 @@ cards.header("Kuponum")
 st.caption("1) Maçı seçin. 2) Tahmininizi seçin. 3) Kupona ekleyin.")
 admin = db.admin_ok("coupon_pin")
 picks = st.session_state.setdefault("coupon", [])
-st.subheader("✨ Sitenin kupon önerisi")
+cards.section("✨ Sitenin kupon önerisi")
 upcoming, _ = dm.load_matches(dm.today())
 upcoming = upcoming[upcoming["state"].isin(["TIMED", "SCHEDULED"])].head(30)
 histories, items = {}, []
@@ -28,7 +28,7 @@ if idea:
     st.caption("En olası seçimlerdir; kârlı olduğu anlamına gelmez. Model henüz kanıtlanmadı. 18+")
 else:
     st.info("Şu an güvenle önerilecek en az iki seçim yok.")
-st.subheader("Kendi kuponunuz")
+cards.section("Kendi kuponunuz")
 match, rows, result = picker.pick("c_", admin)
 if match:
     market = st.selectbox("Bahis türü", list(MARKETS), format_func=labels.market_name)
@@ -82,7 +82,7 @@ if picks:
 else:
     st.info("Kupon boş.")
 if admin:
-    st.subheader("Kayıtlı kuponlar")
+    cards.section("Kayıtlı kuponlar")
     saved, error = db.fetch("coupons", 30)
     if error:
         st.error(error)

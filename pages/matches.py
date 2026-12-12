@@ -4,9 +4,10 @@ from core import data_manager as dm
 from core.config import LEAGUES
 
 cards.header("Maçlar")
-league = st.selectbox("Lig", ["Tümü"] + LEAGUES)
-date = st.date_input("Tarih (boşsa dün ve sonraki 7 gün)", value=None, format="DD.MM.YYYY")
-query = st.text_input("Takım ara").strip()
+with st.expander("Filtreler", expanded=False):
+    league = st.selectbox("Lig", ["Tümü"] + LEAGUES)
+    date = st.date_input("Tarih (boşsa dün ve sonraki 7 gün)", value=None, format="DD.MM.YYYY")
+    query = st.text_input("Takım ara").strip()
 m, error = dm.load_matches(date, date)
 if error:
     st.error(error)

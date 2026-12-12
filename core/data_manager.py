@@ -8,7 +8,7 @@ STATUS = {"SCHEDULED": "Planlandı", "TIMED": "Planlandı", "IN_PLAY": "Canlı (
           "PAUSED": "Devre arası (gecikmeli)", "FINISHED": "Bitti", "POSTPONED": "Ertelendi",
           "SUSPENDED": "Durdu", "CANCELLED": "İptal", "AWARDED": "Hükmen"}
 COLUMNS = ["id", "date", "time", "league", "home", "away", "name", "status",
-           "state", "score", "half", "source", "updated", "utc"]
+           "state", "score", "half", "source", "updated", "utc", "hc", "ac"]
 
 
 def today():
@@ -33,7 +33,7 @@ def to_frame(rows: list) -> pd.DataFrame:
             "status": STATUS.get(r["status"], r["status"]),
             "score": _score(r["ft_home"], r["ft_away"]),
             "half": _score(r["ht_home"], r["ht_away"]),
-            "source": r["source"], "utc": r["utc_date"], "updated": f"{_local(r['fetched_at']):%d.%m %H:%M}"})
+            "source": r["source"], "utc": r["utc_date"], "hc": r.get("home_crest"), "ac": r.get("away_crest"), "updated": f"{_local(r['fetched_at']):%d.%m %H:%M}"})
     return pd.DataFrame(out, columns=COLUMNS)
 
 

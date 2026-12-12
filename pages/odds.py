@@ -43,12 +43,18 @@ for selection in MARKETS.get(market, sorted({r["selection"] for r in part})):
         continue
     odds = [float(r["odd"]) for r in group]
     mean = sum(odds) / len(odds)
+    move = sum(float(r["change"]) for r in group) / len(group)
     p, _ = betting.model_prob(result, market, selection)
-    st.subheader(labels.choice(market, selection, home, away))
+    cards.section(labels.choice(market, selection, home, away))
     cards.kpis({"Ortalama oran": f"{mean:.2f}", "En yüksek oran": f"{max(odds):.2f}",
-                "100 TL yatırılırsa dönen": f"{100 * mean:.0f} TL"})
+                "Hareket": ("▲ " if move > 0 else "▼ " if move < 0 else "") + (f"{abs(move):.2f}" if move else "Yok"),
+                "Güncelleme": max(r["updated_at"] for r in group)[11:16] + " UTC"})
     if fair:
         cards.bar("Piyasaya göre ihtimal", fair[selection], "#2F80ED")
     if p is not None:
         cards.bar("Bizim modele göre", p, "#c33cff")
 st.caption("İki ihtimalin farklı olması fırsat demek değildir; model henüz kanıtlanmadı. Oran yükseldikçe ihtimal düşer.")
+if admin:
+    with st.expander("Yönetici: kaynaklara göre oranlar"):
+        st.dataframe([{"Seçenek": labels.choice(market, r["selection"], home, away), "Oran": float(r["odd"]),
+                       "Kaynak": r["source"], "Değişim": r["change"]} for r in part], hide_index=True)

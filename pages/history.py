@@ -22,7 +22,7 @@ else:
     st.info("Henüz kayıt yok.")
 
 if db.admin_ok("history_pin"):
-    st.subheader("Yeni tahmin")
+    cards.section("Yeni tahmin")
     with st.form("new", clear_on_submit=True):
         name = st.text_input("Gerçek maç (Ev - Deplasman)", max_chars=100)
         date = st.date_input("Maç tarihi", dm.today())
@@ -44,7 +44,7 @@ if db.admin_ok("history_pin"):
                if r["status"] == "pending"
                and datetime.fromisoformat(r["match_time"]) < datetime.now(TZ)}
     if started:
-        st.subheader("Sonuç gir")
+        cards.section("Sonuç gir")
         pick = st.selectbox("Tahmin", list(started))
         result = st.text_input("Gerçekleşen sonuç (maç bittiyse)", max_chars=50)
         outcome = st.radio("Durum", ["Başarılı", "Başarısız"], index=None)
@@ -60,7 +60,7 @@ if db.admin_ok("history_pin"):
 from models import evaluation
 from services import football_api
 
-st.subheader("Model performansı")
+cards.section("Model performansı")
 by_id = {}
 ids = [r["fixture_id"] for r in rows if r.get("fixture_id")]
 if ids:

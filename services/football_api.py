@@ -47,7 +47,8 @@ def to_row(m: dict, code: str) -> dict:
     return {"id": m["id"], "source": SOURCE, "league": CODES[code], "utc_date": m["utcDate"],
             "status": m["status"], "home": team("homeTeam"), "away": team("awayTeam"),
             "ht_home": ht.get("home"), "ht_away": ht.get("away"),
-            "ft_home": ft.get("home"), "ft_away": ft.get("away"), "fetched_at": _since()}
+            "ft_home": ft.get("home"), "ft_away": ft.get("away"), "fetched_at": _since(),
+            "home_crest": m["homeTeam"].get("crest"), "away_crest": m["awayTeam"].get("crest")}
 
 
 def _save(matches, code=None):

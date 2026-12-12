@@ -3,6 +3,7 @@ import streamlit as st
 from components import cards
 from core import database as db, data_manager as dm, labels
 from models import counts, goals
+from components import charts
 from services import stats
 
 cards.header("Maç Analizi")
@@ -36,9 +37,24 @@ def form(team):
     return " ".join(marks) or "Veri yok"
 
 
-st.subheader("Son 5 maç")
+cards.section("Son 5 maç")
 st.write(f"**{row['home']}**: {form(row['home'])}")
 st.write(f"**{row['away']}**: {form(row['away'])}")
+def pace(team, last=10):
+    part = [x for x in past if team in (x["home"], x["away"])][-last:]
+    if not part:
+        return ["—"] * 3
+    gf = [x["ft_home"] if x["home"] == team else x["ft_away"] for x in part]
+    ga = [x["ft_away"] if x["home"] == team else x["ft_home"] for x in part]
+    pts = sum(3 if f > a else 1 if f == a else 0 for f, a in zip(gf, ga))
+    return [f"{pts / len(part):.2f}", f"{sum(gf) / len(part):.2f}", f"{sum(ga) / len(part):.2f}"]
+
+
+cards.section("Takım karşılaştırması (son 10 maç)")
+st.dataframe(pd.DataFrame({"": ["Puan / maç", "Atılan gol", "Yenilen gol"], row["home"]: pace(row["home"]),
+                           row["away"]: pace(row["away"])}), hide_index=True)
+for team in (row["home"], row["away"]):
+    charts.form_chart(past, team)
 st.caption("🟢 galibiyet, 🟡 beraberlik, 🔴 mağlubiyet. En sağdaki en yeni.")
 
 if not result["ok"]:
@@ -47,7 +63,7 @@ else:
     picks = {p["market"]: p for p in result["picks"]}
     for title, market in [("Kim kazanır?", "Maç sonucu"), ("3 veya daha fazla gol olur mu?", "Gol 2.5"),
                           ("İki takım da gol atar mı?", "Karşılıklı gol")]:
-        st.subheader(title)
+        cards.section(title)
         for key, value in picks[market]["probs"].items():
             cards.bar(labels.choice(market, key, row["home"], row["away"]), value)
         if picks[market]["no_bet"]:
@@ -76,7 +92,7 @@ else:
 rows, error = stats.season(row["league"])
 extra = counts.predict(rows, row["home"], row["away"], row["utc"].replace("Z", "+00:00")) if not error else {}
 for label, icon, color in [("Korner", "🚩", "#2F80ED"), ("Kart", "🟨", "#F2B705"), ("İsabetli şut", "🎯", "#12B886")]:
-    st.subheader(f"{icon} {label}")
+    cards.section(label)
     data = extra.get(label)
     if not data:
         st.write(error or "Yeterli veri yok.")
