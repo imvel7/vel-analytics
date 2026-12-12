@@ -1,5 +1,10 @@
 """VEL tasarım sistemi: tek yerde CSS ve bileşenler."""
+import base64
+import re
+import unicodedata
+from functools import lru_cache
 from html import escape
+from pathlib import Path
 import streamlit as st
 from core import database as db
 
@@ -9,7 +14,7 @@ CSS = """<style>
 .top,.pt,.sec,.kpi,.mr,.bar,.chip,.nb,h1,h2,h3,.stApp p{font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
 [data-testid="stIconMaterial"],.material-symbols-rounded{font-family:'Material Symbols Rounded'!important}
 .stApp{background:var(--bg);color:var(--tx)}
-#MainMenu,footer,[data-testid="stToolbar"],[data-testid="stDecoration"]{display:none!important}
+#MainMenu,footer{display:none!important}
 [data-testid="stHeader"]{background:transparent}
 .block-container{padding:3rem 14px 3rem!important;max-width:1000px}
 h1,h2,h3{letter-spacing:-.01em;font-weight:700}
@@ -69,7 +74,16 @@ def kpis(items: dict):
     st.markdown(f'<div class="kpi">{html}</div>', unsafe_allow_html=True)
 
 
+@lru_cache(maxsize=64)
+def _local(name):
+    """assets/crests/<takim-adi>.png varsa gömülü olarak kullanılır (örn. galatasaray.png)."""
+    slug = re.sub(r"[^a-z0-9]+", "-", unicodedata.normalize("NFKD", name.lower()).encode("ascii", "ignore").decode()).strip("-")
+    path = Path("assets/crests") / f"{slug}.png"
+    return "data:image/png;base64," + base64.b64encode(path.read_bytes()).decode() if path.exists() else None
+
+
 def _crest(url, name):
+    url = url or _local(name)
     if url:
         return f'<img class="cr" loading="lazy" src="{escape(url)}" alt="">'
     return f'<span class="ci">{escape(name[:2].upper())}</span>'
