@@ -2,7 +2,7 @@ import pandas as pd
 import streamlit as st
 from components import cards, charts
 from core import database as db, data_manager as dm, labels
-from models import counts, goals
+from models import counts, football, goals
 from services import stats
 
 cards.header("Maç Analizi")
@@ -131,3 +131,21 @@ if result["ok"]:
 else:
     st.write("Tahmin üretecek kadar veri yok.")
 st.caption("Korner, kart ve şut tahminleri geriye dönük test edilmedi. Oyuncu verisi yok. İstatistik: football-data.co.uk.")
+
+cards.section("Karşılıklı geçmiş (H2H)")
+_srows = stats.history(row["league"]) if row["league"] in stats.CODES else []
+_names = {r["home"] for r in _srows} | {r["away"] for r in _srows}
+_h, _a = counts.find_team(row["home"], _names), counts.find_team(row["away"], _names)
+_res = football.h2h(_srows, _h, _a) if _h and _a else None
+if not _res:
+    st.caption("Kaynakta bu iki takımın karşılaşma verisi yok.")
+else:
+    if not _res["enough"]:
+        st.warning(f"Yalnızca {_res['n']} maç var (son 4 sezon). Yetersiz veri, yorum yapılamaz.")
+    cards.rows([("Maç sayısı", _res["n"]), (f"{row['home']} G / B / {row['away']} G", f"{_res['home_wins']} / {_res['draws']} / {_res['away_wins']}"),
+                ("Maç başına gol", f"{_res['goals_pm']:.2f}"), ("2.5 üst oranı", f"%{100 * _res['over25']:.0f}"),
+                ("Karşılıklı gol oranı", f"%{100 * _res['btts']:.0f}"),
+                (f"{row['home']} iç sahada (G-B-M)", _res["home_record"] or "Veri yok"),
+                ("İlk yarıda önde bitenler", f"%{100 * _res['ht_leader_wins']:.0f}" if _res["ht_leader_wins"] is not None else "Veri yok")])
+    for d, h, hg, ag, a in _res["last"][::-1]:
+        st.caption(f"{d}  {h} {hg}-{ag} {a}")

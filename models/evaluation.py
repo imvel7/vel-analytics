@@ -63,3 +63,24 @@ def backtest(matches, limit=150):
             bins.setdefault(min(int(p * 5), 4), []).append((p, k == actual))
     report["Kalibrasyon"] = [{"Aralık": f"%{b * 20}-{b * 20 + 20}", **binary_metrics(v)} for b, v in sorted(bins.items())]
     return report
+
+
+def backtest_counts(rows, label, limit=120):
+    """Korner/kart/şut modeli: zaman sıralı, her maç yalnızca öncesindeki veriyle. Taban: lig alt/üst oranı."""
+    from models import counts
+    hk, ak, _ = counts.STATS[label]
+    done = sorted((r for r in rows if r["status"] == "FINISHED" and r.get(hk) is not None), key=lambda r: r["utc_date"])
+    out = {"model": [], "taban": []}
+    for r in done[-limit:]:
+        data = counts.predict(rows, r["home"], r["away"], r["utc_date"]).get(label)
+        before = [x for x in done if x["utc_date"] < r["utc_date"]]
+        if not data or len(before) < 40:
+            continue
+        total = r[hk] + r[ak]
+        for line, p in data["lines"].items():
+            base = sum(x[hk] + x[ak] > line for x in before) / len(before)
+            y = total > line
+            out["model"].append((p - y) ** 2)
+            out["taban"].append((base - y) ** 2)
+    n = len(out["model"])
+    return None if n < 30 else {"Adet": n, "Model Brier": round(sum(out["model"]) / n, 3), "Taban Brier": round(sum(out["taban"]) / n, 3)}

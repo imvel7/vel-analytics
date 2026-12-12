@@ -57,8 +57,8 @@ if db.admin_ok("history_pin"):
                 st.error(e) if e else st.success("Sonuç kaydedildi.")
 
 
-from models import evaluation
-from services import football_api
+from models import counts, evaluation
+from services import football_api, stats
 
 cards.section("Model performansı")
 by_id = {}
@@ -95,3 +95,15 @@ if st.button("Testi çalıştır"):
         st.write(f"{report['Adet']} maç. Taban: ligin geçmiş 1/X/2 oranları. Brier ve log loss düşükse iyidir.")
         st.dataframe(pd.DataFrame({k: report[k] for k in ("Model", "Taban")}).T)
         st.dataframe(pd.DataFrame(report["Kalibrasyon"]), hide_index=True)
+
+cards.section("Korner, kart, şut modeli testi")
+_l = st.selectbox("Lig", list(stats.CODES), key="cb_league")
+_s = st.selectbox("İstatistik", list(counts.STATS), key="cb_stat")
+if st.button("Testi çalıştır", key="cb_run"):
+    _rows, _err = stats.season(_l)
+    _res = None if _err else evaluation.backtest_counts(_rows, _s)
+    if not _res:
+        st.warning(_err or "Test için yeterli veri yok (en az 30 karşılaştırma gerekir).")
+    else:
+        st.dataframe([_res], hide_index=True)
+        st.caption("Brier düşükse iyidir. Model tabanı belirgin biçimde geçmiyorsa güvenmeyin.")

@@ -50,7 +50,7 @@ def command(name: str) -> str:
     if name in ("/today", "/live"):
         m, error = dm.load_matches(dm.today(), dm.today())
         if name == "/live":
-            m = m[m["state"].isin(["IN_PLAY", "PAUSED"])]
+            m = m[m["state"].isin(["IN_PLAY", "PAUSED", "STARTED"])]
         return "\n".join(lines(m.head(40))) or error or "Veri yok."
     if name in ("/analysis", "/goals"):
         out = []

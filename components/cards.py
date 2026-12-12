@@ -66,6 +66,12 @@ h1,h2,h3{letter-spacing:-.01em;font-weight:700}
 .cp i{display:block;height:4px;background:var(--s2);border-radius:2px;overflow:hidden}.cp i.r b{margin-left:auto}.cp b.x{display:block;height:100%;background:#6B6B75}.cp b.x.hi{background:var(--grn)}
 .kv{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}.kv span{color:var(--mu)}
 .nb{margin:6px 0 8px}
+.tbw{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--s1)}
+table.tb{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+.tb th{color:var(--mu);font-weight:500;text-align:center;padding:8px 4px;border-bottom:1px solid var(--line);font-size:10px;text-transform:uppercase}
+.tb td{padding:7px 4px;text-align:center;border-bottom:1px solid #1a1a1d;white-space:nowrap}
+.tb td:nth-child(2),.tb th:nth-child(2){text-align:left}.tb tr:last-child td{border:0}.tb td b{font-weight:700}
+.tb .g{color:var(--grn)}.tb .d{color:var(--amb)}.tb .l{color:#E5636C}
 </style>"""
 
 
@@ -110,7 +116,7 @@ def _crest(url, name, size=""):
 
 
 def match_card(m, note: str = ""):
-    live = m["state"] in ("IN_PLAY", "PAUSED")
+    live = m["state"] in ("IN_PLAY", "PAUSED", "STARTED")
     done = m["state"] == "FINISHED"
     left = (f'<span class="dot"></span><b>CANLI</b>' if live else "<b>MS</b>" if done
             else f'<b>{m["time"]}</b>') + f'<br>{m["date"]:%d.%m}'
@@ -143,7 +149,7 @@ def match_item(m, note: str = "", where: str = "x"):
 
 
 def hero(m):
-    live, done = m["state"] in ("IN_PLAY", "PAUSED"), m["state"] == "FINISHED"
+    live, done = m["state"] in ("IN_PLAY", "PAUSED", "STARTED"), m["state"] == "FINISHED"
     center = m["score"].replace("-", " - ") if (live or done) and "-" in str(m["score"]) else m["time"]
     state = "Canlı (gecikmeli)" if live else "Tamamlandı" if done else "Başlamadı"
     st.markdown(f'<div class="hero"><div class="hl">{escape(m["league"])} · {state}</div><div class="hr">'
@@ -177,3 +183,16 @@ def compare(rows: list):
 def rows(pairs: list):
     st.markdown("".join(f'<div class="kv"><span>{escape(str(k))}</span><b>{escape(str(v))}</b></div>' for k, v in pairs),
                 unsafe_allow_html=True)
+
+
+def table(heads: list, body: list):
+    """body: satırlar; takım hücresi (ad, logo) demeti, form hücresi G/B/M listesi olabilir."""
+    def cell(v):
+        if isinstance(v, tuple):
+            return f'<div class="tm" style="line-height:1.4">{_crest(v[1], v[0])}<span>{escape(v[0])}</span></div>'
+        if isinstance(v, list):
+            return " ".join(f'<span class="{ {"G": "g", "B": "d", "M": "l"}[x] }">{x}</span>' for x in v)
+        return escape(str(v))
+    head = "".join(f"<th>{escape(h)}</th>" for h in heads)
+    rows_ = "".join("<tr>" + "".join(f"<td>{cell(v)}</td>" for v in row) + "</tr>" for row in body)
+    st.markdown(f'<div class="tbw"><table class="tb"><tr>{head}</tr>{rows_}</table></div>', unsafe_allow_html=True)

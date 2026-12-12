@@ -18,3 +18,13 @@ def choice(market, selection, home="Ev sahibi", away="Deplasman"):
         line = int(float(market[4:]))
         return f"{line + 1} gol veya fazlası" if selection == "Üst" else f"En fazla {line} gol"
     return names.get(selection, f"{market} {selection}")
+
+
+def live_state(status: str, utc_iso: str, now) -> str:
+    """Planlı görünen ama başlamış maçı 'STARTED' say (kaynağı canlı bilgi vermiyorsa)."""
+    if status in ("TIMED", "SCHEDULED"):
+        from datetime import datetime
+        age = (now - datetime.fromisoformat(utc_iso.replace("Z", "+00:00"))).total_seconds()
+        if 0 <= age <= 8100:  # 135 dakika
+            return "STARTED"
+    return status

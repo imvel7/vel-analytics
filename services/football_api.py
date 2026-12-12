@@ -56,7 +56,7 @@ def _save(matches, code=None):
     return db.upsert("fixtures", rows) if rows else None
 
 
-@st.cache_data(ttl=600, show_spinner="Maçlar güncelleniyor...")
+@st.cache_data(ttl=120, show_spinner=False)
 def sync_window():
     today = datetime.now(timezone.utc).date()
     data, error = _get("/matches", {"competitions": ",".join(CODES),
@@ -78,6 +78,7 @@ def sync():
     """Hata mesajı ya da None döndürür."""
     if not secret("FOOTBALL_DATA_TOKEN"):
         return "FOOTBALL_DATA_TOKEN tanımlı değil. Gerçek maç verisi alınamıyor."
+    season_error = None
     for code in CODES:
         fresh, error = db.select("api_usage", lambda q: q.eq("endpoint",
             f"/competitions/{code}/matches").gte("called_at", _since(hours=12)).limit(1))
@@ -87,8 +88,9 @@ def sync():
             try:
                 _season(code)
             except RuntimeError as e:
-                return str(e)
-    return sync_window()
+                season_error = str(e)
+                break  # canlı güncelleme yine de çalışır
+    return sync_window() or season_error
 
 
 def status() -> str:

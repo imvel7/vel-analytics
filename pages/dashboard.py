@@ -2,7 +2,7 @@ import streamlit as st
 from components import cards
 from core import data_manager as dm, labels
 from models import goals
-from services import football_api, odds_api, stats
+from services import football_api, odds_api
 
 
 @st.cache_data(ttl=300, show_spinner=False)
@@ -15,13 +15,13 @@ m, error = dm.load_matches(dm.today())
 if error:
     st.error(error)
 today = m[m["date"] == dm.today()]
-live = m[m["state"].isin(["IN_PLAY", "PAUSED"])]
+live = m[m["state"].isin(["IN_PLAY", "PAUSED", "STARTED"])]
 soon = m[m["state"].isin(["TIMED", "SCHEDULED"])]
 cards.kpis({"Bugün": len(today), "Canlı": len(live), "Biten": int((today["state"] == "FINISHED").sum()), "Yaklaşan": len(soon)})
 if len(live):
     cards.section("Canlı")
     for _, r in live.iterrows():
-        cards.match_item(r, "Skor gecikmeli gelir", where="live")
+        cards.match_item(r, "Skor gecikmeli veya yok", where="live")
 picks, notes = [], {}
 for _, r in soon.head(12).iterrows():
     res = analyze(r["league"], r["home"], r["away"], r["utc"])

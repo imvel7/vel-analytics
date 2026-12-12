@@ -35,7 +35,7 @@ def predict(rows, home, away, as_of):
     h, a = find_team(home, names), find_team(away, names)
     out = {}
     for label, (hk, ak, lines) in STATS.items():
-        ms = [r for r in done if r[hk] is not None and r[ak] is not None]
+        ms = [r for r in done if r.get(hk) is not None and r.get(ak) is not None]
         mine = [r for r in ms if h in (r["home"], r["away"])]
         theirs = [r for r in ms if a in (r["home"], r["away"])]
         if len(ms) < 40 or min(len(mine), len(theirs)) < 6:
@@ -57,7 +57,7 @@ def predict(rows, home, away, as_of):
 
 def profile(rows, team, hk, ak, last=10):
     """Takımın son maçlarında toplam, kendi ve rakibe verilen ortalama."""
-    part = [r for r in rows if r["status"] == "FINISHED" and r[hk] is not None and team in (r["home"], r["away"])][-last:]
+    part = [r for r in rows if r["status"] == "FINISHED" and r.get(hk) is not None and team in (r["home"], r["away"])][-last:]
     if len(part) < 5:
         return None
     own = [r[hk] if r["home"] == team else r[ak] for r in part]

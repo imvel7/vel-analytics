@@ -36,13 +36,13 @@ def _download(url: str):
     return r.content.decode("utf-8-sig", errors="replace")
 
 
-def season(league: str):
-    """(satırlar, hata). Sezon ağustosta başlar."""
+def season(league: str, back: int = 0):
+    """(satırlar, hata). Sezon ağustosta başlar; back=1 önceki sezon."""
     code = CODES.get(league)
     if not code:
         return [], "Bu organizasyon için istatistik verisi yok."
     today = datetime.now(timezone.utc)
-    year = today.year % 100 - (today.month < 7)
+    year = today.year % 100 - (today.month < 7) - back
     try:
         return parse(_download(f"{BASE}/mmz4281/{year}{year + 1}/{code}.csv"), league, code), None
     except Exception:
@@ -58,3 +58,12 @@ def super_lig():
         coming = []
     done = {r["id"] for r in played}
     return played + [r for r in coming if r["id"] not in done], error
+
+
+def history(league: str, seasons: int = 4):
+    """Son sezonların birleşimi (H2H için). Ulaşılamayan sezon atlanır."""
+    rows = []
+    for back in range(seasons):
+        part, _ = season(league, back)
+        rows += part
+    return rows

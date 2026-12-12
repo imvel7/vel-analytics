@@ -1,10 +1,11 @@
-from datetime import datetime, time, timedelta
+from datetime import datetime, time, timedelta, timezone
 import pandas as pd
 from core import database as db
+from core import labels
 from core.config import TZ
 from services import football_api, stats
 
-STATUS = {"SCHEDULED": "Planlandı", "TIMED": "Planlandı", "IN_PLAY": "Canlı (gecikmeli)",
+STATUS = {"STARTED": "Başladı (canlı skor yok)", "SCHEDULED": "Planlandı", "TIMED": "Planlandı", "IN_PLAY": "Canlı (gecikmeli)",
           "PAUSED": "Devre arası (gecikmeli)", "FINISHED": "Bitti", "POSTPONED": "Ertelendi",
           "SUSPENDED": "Durdu", "CANCELLED": "İptal", "AWARDED": "Hükmen"}
 COLUMNS = ["id", "date", "time", "league", "home", "away", "name", "status",
@@ -27,10 +28,11 @@ def to_frame(rows: list) -> pd.DataFrame:
     out = []
     for r in rows:
         when = _local(r["utc_date"])
+        state = labels.live_state(r["status"], r["utc_date"], datetime.now(timezone.utc))
         out.append({"id": r["id"], "date": when.date(), "time": f"{when:%H:%M}",
             "league": r["league"], "home": r["home"], "away": r["away"],
-            "name": f"{r['home']} - {r['away']}", "state": r["status"],
-            "status": STATUS.get(r["status"], r["status"]),
+            "name": f"{r['home']} - {r['away']}", "state": state,
+            "status": STATUS.get(state, state),
             "score": _score(r["ft_home"], r["ft_away"]),
             "half": _score(r["ht_home"], r["ht_away"]),
             "source": r["source"], "utc": r["utc_date"], "hc": r.get("home_crest"), "ac": r.get("away_crest"), "updated": f"{_local(r['fetched_at']):%d.%m %H:%M}"})
