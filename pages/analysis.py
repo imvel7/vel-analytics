@@ -2,6 +2,7 @@ import pandas as pd
 import streamlit as st
 from components import cards, charts
 from core import database as db, data_manager as dm, labels
+from core import validation
 from models import counts, football, goals
 from services import stats
 
@@ -78,6 +79,8 @@ with tabs[0]:
         st.caption(f"Beklenen gol: {home} {result['xg'][0]:.1f}, {away} {result['xg'][1]:.1f}")
 for tab, label in zip(tabs[1:], ("Korner", "Kart", "İsabetli şut")):
     with tab:
+        if not validation.STAT_MODELS_VALIDATED:
+            cards.no_bet("DOĞRULANMADI: geriye dönük test tabanı geçmedi veya yapılmadı")
         data = extra.get(label)
         if not data:
             st.write(error or "Yeterli veri yok.")

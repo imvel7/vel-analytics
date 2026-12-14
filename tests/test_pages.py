@@ -3,7 +3,7 @@ import os
 import unittest
 from importlib.util import find_spec
 
-PAGES = ["dashboard", "matches", "league", "team", "analysis", "report", "odds", "coupons", "history", "settings"]
+PAGES = ["dashboard", "matches", "league", "team", "players", "compare", "analysis", "report", "performance", "odds", "coupons", "history", "settings"]
 
 
 @unittest.skipUnless(find_spec("streamlit"), "streamlit kurulu değil")

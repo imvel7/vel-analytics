@@ -65,22 +65,62 @@ def backtest(matches, limit=150):
     return report
 
 
+def _errors(pred, actual):
+    n = len(pred)
+    return {"MAE": round(sum(abs(p - a) for p, a in zip(pred, actual)) / n, 3),
+            "RMSE": round((sum((p - a) ** 2 for p, a in zip(pred, actual)) / n) ** 0.5, 3)}
+
+
+def verdict(model, base, n):
+    """Model Brier ve taban Brier'e göre karar."""
+    if n < 100:
+        return "Yetersiz örnek" if n < 30 else "Örnek az, kanıt sınırlı"
+    return "Tabanı geçiyor" if model < base * 0.98 else "Tabanı geçmiyor: güvenilmez"
+
+
+def backtest_goals(matches, limit=120):
+    """Beklenen gol ile gerçek skor: yalnızca maç gününden önceki veriyle."""
+    done = sorted((m for m in matches if m["status"] == "FINISHED" and m["ft_home"] is not None), key=goals.when)
+    cache, pred, act, base, samples = {}, [], [], [], []
+    for m in done[-limit:]:
+        day = goals.when(m).replace(hour=0, minute=0, second=0)
+        if day not in cache:
+            history = goals.past(done, day)
+            cache[day] = (history, goals.fit(history, day) if len(history) >= goals.MIN_LEAGUE else None)
+        history, params = cache[day]
+        if not params or any(sum(t in (x["home"], x["away"]) for x in history) < goals.MIN_TEAM for t in (m["home"], m["away"])):
+            continue
+        lh, la = goals.rates(params, m["home"], m["away"])
+        pred.append(lh + la)
+        act.append(m["ft_home"] + m["ft_away"])
+        base.append(sum(x["ft_home"] + x["ft_away"] for x in history) / len(history))
+        samples.append((f"{m['home']} - {m['away']}", round(lh + la, 2), act[-1]))
+    if len(pred) < 30:
+        return None
+    return {"Adet": len(pred), "model": _errors(pred, act), "taban": _errors(base, act), "ornekler": samples[-8:]}
+
+
 def backtest_counts(rows, label, limit=120):
-    """Korner/kart/şut modeli: zaman sıralı, her maç yalnızca öncesindeki veriyle. Taban: lig alt/üst oranı."""
+    """Korner/kart/şut: zaman sıralı. Taban: o ana kadarki lig alt/üst oranı ve ortalama."""
     from models import counts
     hk, ak, _ = counts.STATS[label]
     done = sorted((r for r in rows if r["status"] == "FINISHED" and r.get(hk) is not None), key=lambda r: r["utc_date"])
-    out = {"model": [], "taban": []}
+    b_model, b_base, pred, act, base, samples = [], [], [], [], [], []
     for r in done[-limit:]:
         data = counts.predict(rows, r["home"], r["away"], r["utc_date"]).get(label)
         before = [x for x in done if x["utc_date"] < r["utc_date"]]
         if not data or len(before) < 40:
             continue
         total = r[hk] + r[ak]
+        pred.append(data["total"]); act.append(total)
+        base.append(sum(x[hk] + x[ak] for x in before) / len(before))
+        samples.append((f"{r['home']} - {r['away']}", round(data["total"], 1), total))
         for line, p in data["lines"].items():
-            base = sum(x[hk] + x[ak] > line for x in before) / len(before)
-            y = total > line
-            out["model"].append((p - y) ** 2)
-            out["taban"].append((base - y) ** 2)
-    n = len(out["model"])
-    return None if n < 30 else {"Adet": n, "Model Brier": round(sum(out["model"]) / n, 3), "Taban Brier": round(sum(out["taban"]) / n, 3)}
+            share = sum(x[hk] + x[ak] > line for x in before) / len(before)
+            b_model.append((p - (total > line)) ** 2)
+            b_base.append((share - (total > line)) ** 2)
+    n = len(pred)
+    if n < 30:
+        return None
+    return {"Adet": n, "Model Brier": round(sum(b_model) / len(b_model), 3), "Taban Brier": round(sum(b_base) / len(b_base), 3),
+            "model": _errors(pred, act), "taban": _errors(base, act), "ornekler": samples[-8:]}

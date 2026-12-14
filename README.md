@@ -32,3 +32,14 @@ test edilmedi. Avrupa ve Konferans Ligi'nde yalnızca oran var. Gol dakikası ve
 
 ## Test
 `python -m unittest discover -s tests`
+
+## Oyuncu Merkezi ve veri lisansları
+- **Herkese açık:** football-data.org gol krallığı (gol, asist, maç, penaltı). Ücretsiz planda açık olup olmadığı hesabınıza bağlıdır; kapalıysa sayfa bunu söyler.
+- **Yalnızca yönetici:** Premier League için Fantasy Premier League API. Premier League şartları yalnızca özel ve kişisel kullanıma izin verir, bu yüzden ziyaretçilere gösterilmez ve veritabanına yazılmaz.
+- Dakika, şut, pas, xG/xA, boy ve fotoğraf için herkese açık ücretsiz kaynak bulunamadı; bu alanlar "Veri mevcut değil" olarak kalır.
+- Korner, kart ve şut modelleri `core/validation.py` bayrağı doğrulanana kadar ana tahmin ekranında güvenilir sayılmaz. Sonuçlar: Model Performansı sayfası.
+
+## Oyuncu ve gelişmiş takım analizi
+- Oyuncu: Premier League için FPL API (resmî olmayan; kullanım şartları nedeniyle yalnızca yönetici görür), diğer ligler için football-data.org gol listesi. Süper Lig oyuncu verisi yok.
+- Gelişmiş takım istatistikleri: football-data.co.uk CSV (şut, korner, kart, yarı gol). xG, büyük şans, ilk yarı korner/kart: kaynakta yok.
+- Model Performansı: geriye dönük test; modeller doğrulanana kadar `core/validation.py` bayrağı False kalır.

@@ -75,7 +75,7 @@ def command(name: str) -> str:
             for label in ("Korner", "Kart"):
                 if label in data:
                     line, p = list(data[label]["lines"].items())[0]
-                    out.append(f"{m['name']} {label}: beklenen {data[label]['total']:.1f}, {int(line) + 1}+ %{100 * p:.0f}")
+                    out.append(f"{m['name']} {label}: beklenen {data[label]['total']:.1f}, {int(line) + 1}+ %{100 * p:.0f} (doğrulanmadı)")
         return "\n".join(out) + NOTE if out else "Veri yok."
     if name == "/odds":
         now = dm.now().isoformat()

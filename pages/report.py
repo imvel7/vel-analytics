@@ -44,12 +44,19 @@ for _, r in m.head(14).iterrows():
                 picks.append({"title": name, "p": p["p"], "why": [f"Beklenen gol {r['home']} {result['xg'][0]:.1f}, {r['away']} {result['xg'][1]:.1f}",
                                                                f"Güven: {result['confidence']}"]})
     items.append((r, sorted(picks, key=lambda x: -x["p"])))
-flat = sorted(((p["p"], r["name"], p["title"]) for r, ps in items for p in ps[:1]), reverse=True)
+from core import validation
+ok_kind = lambda t: validation.STAT_MODELS_VALIDATED or t.startswith(("Gol", "Karşılıklı"))
+flat = sorted(((p["p"], r["name"], p["title"]) for r, ps in items for p in ps if ok_kind(p["title"])), reverse=True)[:30]
+seen, flat2 = set(), []
+for x in flat:
+    if x[1] not in seen:
+        seen.add(x[1]); flat2.append(x)
+flat = flat2
 cards.section("En güçlü 3 seçim")
 if flat:
     cards.rows([(name, f"{title}  %{100 * p:.0f}") for p, name, title in flat[:3]])
 else:
-    st.info("Eşiği (%58) geçen seçim yok. Bu durumda rapor öneri vermez.")
+    st.info("Doğrulanmış modellerden eşiği (%58) geçen seçim yok. Korner, kart ve şut seçimleri doğrulanana kadar bu özete alınmaz.")
 cards.section("Maç maç")
 for r, picks in items:
     with st.expander(f"{r['time']}  {r['name']}"):
@@ -57,6 +64,6 @@ for r, picks in items:
             cards.no_bet("NO BET")
             st.caption("Yeterli veri veya net bir eğilim yok.")
         for p in picks[:4]:
-            cards.bar(p["title"], p["p"])
+            cards.bar(p["title"] + ("" if ok_kind(p["title"]) else " (doğrulanmadı)"), p["p"])
             cards.rows([("Gerekçe", w) for w in p["why"][:3]])
 st.caption("Şampiyonlar Ligi ve Avrupa kupaları için korner/kart verisi yok, bu yüzden raporda yer almaz. Oyuncu verisi yok. Bahis önerisi değildir. 18+")

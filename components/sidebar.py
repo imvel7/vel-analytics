@@ -2,9 +2,11 @@ import streamlit as st
 from core import database as db
 from core.config import VERSION
 
-NAV = [("dashboard", "Ana Sayfa", "dashboard"), ("matches", "Maçlar", "sports_soccer"), ("league", "Lig Merkezi", "leaderboard"), ("team", "Takım Profili", "groups"),
-       ("analysis", "Maç Analizi", "analytics"), ("report", "Günün Raporu", "auto_awesome"), ("odds", "Oranlar", "percent"),
-       ("coupons", "Kuponum", "receipt_long"), ("history", "Geçmiş", "history"), ("settings", "Ayarlar", "settings")]
+NAV = [("dashboard", "Ana Sayfa", "dashboard"), ("matches", "Maçlar", "sports_soccer"), ("league", "Lig Merkezi", "leaderboard"),
+       ("team", "Takımlar", "groups"), ("players", "Oyuncular", "person"), ("compare", "Karşılaştırma", "compare_arrows"),
+       ("analysis", "Analiz Merkezi", "analytics"), ("report", "Günün Raporu", "auto_awesome"),
+       ("model_performance", "Model Performansı", "monitoring"), ("odds", "Oran Merkezi", "percent"),
+       ("coupons", "Kupon", "receipt_long"), ("history", "Geçmiş", "history"), ("settings", "Ayarlar", "settings")]
 
 
 def render():

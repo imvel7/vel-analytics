@@ -100,3 +100,6 @@ def status() -> str:
     if error or not last:
         return "Henüz istek yok"
     return "Bağlı" if last[0]["status_code"] == 200 else f"Hata (HTTP {last[0]['status_code']})"
+
+
+get = _get  # diğer servisler için açık ad

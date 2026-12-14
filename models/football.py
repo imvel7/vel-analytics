@@ -65,3 +65,29 @@ def h2h(rows, home, away, minimum=3):
             "ht_leader_wins": None if not ht else sum((r["ht_home"] != r["ht_away"]) for r in ht) / len(ht),
             "home_record": f"{sum(r['ft_home'] > r['ft_away'] for r in at_home)}-{sum(r['ft_home'] == r['ft_away'] for r in at_home)}-{sum(r['ft_home'] < r['ft_away'] for r in at_home)}" if at_home else None,
             "last": [(r["utc_date"][:10], r["home"], r["ft_home"], r["ft_away"], r["away"]) for r in met[-5:]]}
+
+
+def analytics(rows, team):
+    """Gol temelli gelişmiş takım analizi; yalnızca verilen maçlardan."""
+    g = games(rows, team)
+    if not g:
+        return None
+    n = len(g)
+    ht = [(gf, (r["ht_home"] if home else r["ht_away"])) for r, gf, ga, home in g if r["ht_home"] is not None]
+    def streak(pred):
+        k = 0
+        for item in reversed(g):
+            if not pred(item):
+                break
+            k += 1
+        return k
+    ga_home = [x[2] for x in g if x[3]]
+    ga_away = [x[2] for x in g if not x[3]]
+    return {"n": n, "from": g[0][0]["utc_date"][:10], "to": g[-1][0]["utc_date"][:10],
+            "gf_pm": sum(x[1] for x in g) / n, "ga_pm": sum(x[2] for x in g) / n,
+            "ht_gf": sum(h for _, h in ht) / len(ht) if ht else None,
+            "h2_gf": sum(f - h for f, h in ht) / len(ht) if ht else None,
+            "clean": sum(x[2] == 0 for x in g), "failed": sum(x[1] == 0 for x in g),
+            "score_streak": streak(lambda x: x[1] > 0), "unbeaten": streak(lambda x: x[1] >= x[2]),
+            "ga_home": sum(ga_home) / len(ga_home) if ga_home else None,
+            "ga_away": sum(ga_away) / len(ga_away) if ga_away else None}

@@ -1,7 +1,7 @@
 import streamlit as st
 from components import cards
 from core import data_manager as dm
-from models import counts, football
+from models import counts, football, team_stats
 from services import stats
 
 cards.header("Takım Profili")
@@ -50,3 +50,39 @@ cards.section("Geçmiş maçlar")
 past = dm.to_frame([x[0] for x in g[-8:]][::-1])
 for _, r in past.iterrows():
     cards.match_card(r)
+
+cards.section("Gelişmiş analiz")
+adv = football.analytics(rows, team)
+if adv:
+    cards.rows([("Kapsam", f"{adv['n']} maç, {adv['from']} - {adv['to']}"),
+                ("Maç başına gol / yenilen", f"{adv['gf_pm']:.2f} / {adv['ga_pm']:.2f}"),
+                ("İlk yarı / ikinci yarı atılan gol", "Veri mevcut değil" if adv["ht_gf"] is None else f"{adv['ht_gf']:.2f} / {adv['h2_gf']:.2f}"),
+                ("Gol yemeden biten / gol atamadığı maç", f"{adv['clean']} / {adv['failed']}"),
+                ("Gol serisi / yenilmezlik serisi", f"{adv['score_streak']} / {adv['unbeaten']} maç"),
+                ("Savunma: iç saha / deplasman (yenilen/maç)", "Veri yok" if adv["ga_home"] is None or adv["ga_away"] is None else f"{adv['ga_home']:.2f} / {adv['ga_away']:.2f}")])
+    srows2, serr2 = stats.season(league)
+    nm = counts.find_team(team, {r["home"] for r in srows2} | {r["away"] for r in srows2}) if not serr2 else None
+    more = []
+    for label, keys in [("Şut", ("HS", "AS")), ("İsabetli şut", ("HST", "AST")), ("Korner", ("HC", "AC")), ("Sarı kart", ("HY", "AY")), ("Kırmızı kart", ("HR", "AR"))]:
+        pr = counts.profile(srows2, nm, *keys) if nm else None
+        more.append((f"{label} (kendi / rakip, maç başına)", f"{pr['own']:.2f} / {pr['opp']:.2f} (son {pr['n']} maç)" if pr else "Veri mevcut değil"))
+    cards.rows(more)
+    st.caption("Kaynaklar: maç skorları football-data.org / football-data.co.uk, şut-korner-kart football-data.co.uk. "
+               "Veri mevcut değil: büyük şans, xG/xGA, ilk yarı korner ve kart.")
+
+cards.section("Gelişmiş istatistikler")
+adv = team_stats.advanced(srows, name) if name and not serr else None
+if not adv:
+    st.caption("Veri mevcut değil (kaynakta yeterli maç yok).")
+else:
+    fm = lambda v, f="{:.2f}": "Veri mevcut değil" if v is None else f.format(v)
+    st.caption(f"Kaynak: football-data.co.uk, {adv['n']} maç ({adv['from']} - {adv['to']}).")
+    cards.rows([("Maç başına gol", fm(adv["gf_pm"])), ("İlk yarı gol ort.", fm(adv["ht_gf_pm"])), ("İkinci yarı gol ort.", fm(adv["h2_gf_pm"])),
+                ("Maç başına şut", fm(adv["shots_pm"])), ("İsabetli şut", fm(adv["sot_pm"])), ("Büyük şans, xG, xGA", "Veri mevcut değil (kaynakta yok)")])
+    cards.rows([("Yenilen gol / maç", fm(adv["ga_pm"])), ("Gol yemeden biten maç", adv["clean_sheets"]), ("Gol atamadığı maç", adv["failed_to_score"]),
+                ("Rakibe verilen şut", fm(adv["shots_against_pm"])), ("Rakibe verilen isabetli şut", fm(adv["sot_against_pm"])),
+                ("Yenilen gol: iç saha / deplasman", f"{fm(adv['home_ga_pm'])} / {fm(adv['away_ga_pm'])}")])
+    cards.rows([("Kazanılan korner", fm(adv["corners_for"])), ("Rakibe verilen korner", fm(adv["corners_against"])),
+                ("Toplam korner", fm(adv["corners_total"])), ("İlk yarı korner", "Veri mevcut değil")])
+    cards.rows([("Sarı kart / maç", fm(adv["yellow_pm"])), ("Kırmızı kart (toplam)", fm(adv["red_total"], "{}")), ("İlk yarı kart", "Veri mevcut değil")])
+    cards.rows([("Gol serisi (maç)", adv["scoring_streak"]), ("Yenilmezlik serisi (maç)", adv["unbeaten_streak"])])
