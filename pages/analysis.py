@@ -5,6 +5,7 @@ from core import database as db, data_manager as dm, labels
 from core import validation
 from models import counts, football, goals
 from services import stats
+from services.history import rows as history_rows
 
 cards.header("Maç Analizi")
 m, error = dm.load_matches()
@@ -136,7 +137,7 @@ else:
 st.caption("Korner, kart ve şut tahminleri geriye dönük test edilmedi. Oyuncu verisi yok. İstatistik: football-data.co.uk.")
 
 cards.section("Karşılıklı geçmiş (H2H)")
-_srows = stats.history(row["league"]) if row["league"] in stats.CODES else []
+_srows = (history_rows(row["league"]) or stats.history(row["league"])) if row["league"] in stats.CODES else []
 _names = {r["home"] for r in _srows} | {r["away"] for r in _srows}
 _h, _a = counts.find_team(row["home"], _names), counts.find_team(row["away"], _names)
 _res = football.h2h(_srows, _h, _a) if _h and _a else None

@@ -43,3 +43,6 @@ test edilmedi. Avrupa ve Konferans Ligi'nde yalnızca oran var. Gol dakikası ve
 - Oyuncu: Premier League için FPL API (resmî olmayan; kullanım şartları nedeniyle yalnızca yönetici görür), diğer ligler için football-data.org gol listesi. Süper Lig oyuncu verisi yok.
 - Gelişmiş takım istatistikleri: football-data.co.uk CSV (şut, korner, kart, yarı gol). xG, büyük şans, ilk yarı korner/kart: kaynakta yok.
 - Model Performansı: geriye dönük test; modeller doğrulanana kadar `core/validation.py` bayrağı False kalır.
+
+## Geçmiş veri
+`scripts/build_history.py` (GitHub Actions > Gecmis veri, ayda bir veya elle) Club-Football-Match-Data (MIT; veri: football-data.co.uk, ClubElo; kaynak gösterilmelidir) deposundan altı ligin son 5 sezonunu `data/history.csv.gz` dosyasına yazar. H2H ve Model Performansı testleri varsa bu dosyayı kullanır. Tahmin modelleri henüz yalnızca güncel sezonla çalışır.

@@ -2,7 +2,7 @@ import streamlit as st
 from components import cards, charts
 from core import data_manager as dm, validation
 from models import counts, evaluation
-from services import stats
+from services import history, stats
 
 cards.header("Model Performansı")
 st.caption("Her maç yalnızca kendinden önceki verilerle tahmin edilir (veri sızıntısı yok). Taban: o ana kadarki lig ortalaması.")
@@ -13,10 +13,13 @@ store = st.session_state.setdefault("perf", {})
 if st.button("Bu ligde testleri çalıştır", type="primary"):
     with st.spinner("Test çalışıyor, birkaç saniye sürebilir..."):
         hist, _ = dm.league_history(league)
-        rows, _ = stats.season(league)
-        res = {"Gol (1X2)": evaluation.backtest(hist), "Toplam gol": evaluation.backtest_goals(hist)}
+        deep = history.rows(league)  # çok sezonlu geçmiş varsa onu kullan
+        rows = deep or stats.season(league)[0]
+        hist = [r for r in rows if r['status'] == 'FINISHED'] if deep else hist
+        lim = 400 if deep else 120
+        res = {"Gol (1X2)": evaluation.backtest(hist, limit=lim), "Toplam gol": evaluation.backtest_goals(hist, limit=lim)}
         for label in counts.STATS:
-            res[label] = evaluation.backtest_counts(rows, label)
+            res[label] = evaluation.backtest_counts(rows, label, limit=lim)
         store[league] = res
 res = store.get(league)
 if not res:
